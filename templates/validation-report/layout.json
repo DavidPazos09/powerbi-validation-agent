@@ -1,0 +1,31 @@
+{
+  "name": "validation-report-generic",
+  "version": "0.1.0",
+  "description": "Generic layout of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page.",
+  "visualContainerSchemaVersion": "2.15.0",
+  "pages": [
+    {
+      "id": "validation",
+      "displayName": "Validación de métricas",
+      "visuals": [
+        {"id": "title", "type": "textbox", "text": "Validación de métricas", "size": "20pt", "bold": true, "pos": {"x": 16, "y": 8, "w": 700, "h": 48}},
+        {"id": "metric-slicer", "type": "metricSlicer", "title": "Métrica", "pos": {"x": 16, "y": 56, "w": 320, "h": 600}},
+        {"id": "value-card", "type": "metricValueCard", "title": "Valor de la métrica (filtros del informe)", "pos": {"x": 352, "y": 56, "w": 300, "h": 110}},
+        {"id": "name-card", "type": "metricNameCard", "title": "Métrica seleccionada", "pos": {"x": 668, "y": 56, "w": 596, "h": 110}},
+        {"id": "dax-table", "type": "daxTable", "title": "Fórmula DAX de la medida", "pos": {"x": 352, "y": 180, "w": 912, "h": 200}},
+        {"id": "fields-table", "type": "metricFieldsTable", "title": "Métrica desglosada por los campos que participan en su cálculo", "pos": {"x": 352, "y": 394, "w": 912, "h": 262}},
+        {"id": "note", "type": "textbox", "text": "Nivel 1: valor, formato y fórmula de la medida. Nivel 2: el desglose por campos NO reproduce por sí solo los filtros, relaciones inactivas, CALCULATE, USERELATIONSHIP, TREATAS ni iteradores de la medida; consulte la clasificación en measures-catalog.json.", "size": "9pt", "pos": {"x": 16, "y": 664, "w": 1248, "h": 48}}
+      ]
+    },
+    {
+      "id": "records",
+      "displayName": "Inspección de registros",
+      "visuals": [
+        {"id": "title", "type": "textbox", "text": "Inspección de registros", "size": "20pt", "bold": true, "pos": {"x": 16, "y": 8, "w": 700, "h": 48}},
+        {"id": "field-slicer", "type": "fieldSlicer", "title": "Campos del modelo", "pos": {"x": 16, "y": 56, "w": 320, "h": 600}},
+        {"id": "rows-table", "type": "rowsTable", "title": "Registros de los campos seleccionados", "pos": {"x": 352, "y": 56, "w": 912, "h": 600}},
+        {"id": "note", "type": "textbox", "text": "Mostrar filas de una tabla NO equivale a reproducir una medida: verifique filtros, relaciones y condiciones de la medida antes de concluir.", "size": "9pt", "pos": {"x": 16, "y": 664, "w": 1248, "h": 40}}
+      ]
+    }
+  ]
+}
