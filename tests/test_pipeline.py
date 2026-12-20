@@ -205,6 +205,36 @@ class TestToolingAvailability(unittest.TestCase):
         self.assertTrue(out.get("unavailable"))
 
 
+class TestReleaseMetadata(unittest.TestCase):
+    def test_version_is_consistent_across_files(self):
+        # one source of truth (scripts/pbv/__init__.py), mirrored in the changelog and the README badge
+        import re
+        from pbv import __version__
+        self.assertRegex(__version__, r"^\d+\.\d+\.\d+$")
+        with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as fh:
+            cl = fh.read()
+        self.assertRegex(cl, r"(?m)^## \[Unreleased\]")
+        heads = re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}", cl)
+        self.assertTrue(heads, "no released version in CHANGELOG.md")
+        self.assertEqual(heads[0], __version__, "newest changelog entry must match scripts/pbv/__init__.py")
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            self.assertIn("version-" + __version__, fh.read())
+
+    def test_community_files_exist(self):
+        for rel in ("LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+                    ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug_report.yml",
+                    ".github/ISSUE_TEMPLATE/feature_request.yml", ".github/ISSUE_TEMPLATE/config.yml",
+                    "docs/releasing.md", "docs/testing.md"):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, rel)), rel)
+
+    def test_security_policy_matches_the_code(self):
+        # SECURITY.md promises read-only, local-only DAX: the runner must actually enforce it
+        with open(os.path.join(ROOT, "scripts", "run_dax.ps1"), encoding="utf-8") as fh:
+            ps = fh.read()
+        self.assertIn("(localhost|127", ps)
+        self.assertIn("EVALUATE|DEFINE", ps)
+
+
 class TestSafety(unittest.TestCase):
     def test_refuses_output_inside_source(self):
         with self.assertRaises(SystemExit):
