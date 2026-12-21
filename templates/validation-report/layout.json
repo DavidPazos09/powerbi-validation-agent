@@ -1,7 +1,7 @@
 {
   "name": "validation-report-generic",
   "version": "0.2.0",
-  "description": "Generic layout and design of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page on an 8 px grid: 64 px header, 16 px margins, cards from y=80 to y=640 (KPI row 112 px, formula 216 px, breakdown 200 px), note strip at y=656.",
+  "description": "Generic layout and design of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page on an 8 px grid: 64 px header, 16 px margins, cards from y=80 to y=640 (KPI row 120 px, formula 208 px, breakdown 200 px), note strip at y=656.",
   "visualContainerSchemaVersion": "2.15.0",
   "design": {
     "name": "CalmSlate",
@@ -112,18 +112,18 @@
             "x": 352,
             "y": 80,
             "w": 304,
-            "h": 112
+            "h": 120
           }
         },
         {
           "id": "name-card",
-          "type": "metricNameCard",
+          "type": "metricNameTable",
           "title": "Métrica seleccionada",
           "pos": {
             "x": 672,
             "y": 80,
             "w": 592,
-            "h": 112
+            "h": 120
           }
         },
         {
@@ -132,9 +132,9 @@
           "title": "Fórmula DAX de la medida",
           "pos": {
             "x": 352,
-            "y": 208,
+            "y": 216,
             "w": 912,
-            "h": 216
+            "h": 208
           }
         },
         {

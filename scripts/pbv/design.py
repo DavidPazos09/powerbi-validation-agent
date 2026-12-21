@@ -123,7 +123,7 @@ class Design:
         return o
 
     # ------------------------------------------------------------------------------------ tables
-    def table(self, mono: bool = False, wrap: bool = True, columns: str = "fixed", column_width: int = 170) -> Dict[str, Any]:
+    def table(self, mono: bool = False, wrap: bool = True, columns: str = "fixed", column_width: int = 170, big: bool = False) -> Dict[str, Any]:
         """columns='grow' -> the (single) column fills the card; 'fixed' -> every column has the same width, which keeps the
         header-to-number gap small when the columns are chosen at run time by a field parameter (their types are unknown)."""
         body_font = self.f["mono"] if mono else self.f["body"]
@@ -136,8 +136,8 @@ class Design:
             headers.update({"columnAdjustment": string("fixedWidth"), "customColumnWidth": boolean(True), "defaultColumnWidth": num(column_width)})
         return {
             "columnHeaders": [{"properties": headers}],
-            "values": [{"properties": {"fontFamily": string(body_font), "fontSize": num(11 if mono else 10),
-                                       "fontColorPrimary": color(self.c["ink"]), "fontColorSecondary": color(self.c["ink"]),
+            "values": [{"properties": {"fontFamily": string(self.f["heading"] if big else body_font), "fontSize": num(12 if big else (11 if mono else 10)),
+                                       "fontColorPrimary": color(self.c["primary"] if big else self.c["ink"]), "fontColorSecondary": color(self.c["primary"] if big else self.c["ink"]),
                                        "backColorPrimary": color(self.c["tableAlt"] if mono else self.c["surface"]), "backColorSecondary": color(self.c["tableAlt"]),
                                        "wordWrap": boolean(wrap)}}],
             "grid": [{"properties": {"gridVertical": boolean(False), "gridHorizontal": boolean(True),

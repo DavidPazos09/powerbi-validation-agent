@@ -66,15 +66,20 @@ def base_visual(name: str, pos: Dict[str, Any], z: int, schema_v: str) -> Dict[s
             "position": {"x": pos["x"], "y": pos["y"], "z": z, "height": pos["h"], "width": pos["w"], "tabOrder": z}}
 
 
-def slicer_filter(entity: str, hidden_col: str, display_col: str, nameof_value: str, label: str) -> Dict[str, Any]:
+def slicer_filter(entity: str, hidden_col: str, display_col: str, nameof_value, label) -> Dict[str, Any]:
+    """Saved selection of a slicer. ``nameof_value`` / ``label`` are one string each, or lists of them for a multi-value selection
+    (Desktop stores ``Values`` as a list of one-element lists, one per selected value)."""
+    nv = [nameof_value] if isinstance(nameof_value, str) else list(nameof_value)
+    lb = [label] if isinstance(label, str) else list(label)
+    assert len(nv) == len(lb) and nv, "one label per selected value"
     return {"filter": {"Version": 2, "From": [{"Name": "m", "Entity": entity, "Type": 0}], "Where": [{
         "Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "m"}}, "Property": hidden_col}}],
-                             "Values": [[{"Literal": {"Value": q(nameof_value)}}]]}},
+                             "Values": [[{"Literal": {"Value": q(v)}}] for v in nv]}},
         "Annotations": {"filterExpressionMetadata": {
             "expressions": [col_field(entity, display_col)],
-            "decomposedIdentities": {"values": [[{"0": [{"Literal": {"Value": q(nameof_value)}}]}]],
+            "decomposedIdentities": {"values": [[{"0": [{"Literal": {"Value": q(v)}}]}] for v in nv],
                                      "columns": [{"value": col_field(entity, hidden_col)}]},
-            "valueMap": [{"0": label}]}}}]}}
+            "valueMap": [{"0": x} for x in lb]}}}]}}
 
 
 def build_slicer(ds: Design, name, pos, z, sv, entity, display_col, hidden_col, nameof_value, label, single, title) -> Dict[str, Any]:
@@ -106,12 +111,12 @@ def build_card(ds: Design, name, pos, z, sv, field, entity, prop, params, title,
     return v
 
 
-def build_table(ds: Design, name, pos, z, sv, projections, params, title, mono=False) -> Dict[str, Any]:
+def build_table(ds: Design, name, pos, z, sv, projections, params, title, mono=False, columns=None, big=False) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
     state = {"Values": {"projections": projections}}
     if params:
         state["Values"]["fieldParameters"] = params
-    v["visual"] = {"visualType": "tableEx", "query": {"queryState": state}, "objects": ds.table(mono=mono, columns="grow" if mono else "fixed"),
+    v["visual"] = {"visualType": "tableEx", "query": {"queryState": state}, "objects": ds.table(mono=mono, columns=columns or ("grow" if mono else "fixed"), big=big),
                    "visualContainerObjects": ds.surface(title), "drillFilterOtherVisuals": True}
     return v
 
@@ -128,6 +133,16 @@ def build_nav(ds: Design, name, pos, z, sv, alt, pages) -> Dict[str, Any]:
     v["visual"] = {"visualType": "pageNavigator", "objects": ds.navigator(pages), "visualContainerObjects": ds.bare(alt or "Navegación"),
                    "drillFilterOtherVisuals": True}
     return v
+
+
+def initial_record_fields(rows: List[Dict[str, Any]], how_many: int = 3) -> List[Dict[str, Any]]:
+    """Fields preselected on the record-inspection page: the first field of the model plus the next ones OF THE SAME TABLE, so the
+    page opens showing several related columns side by side instead of a single one."""
+    if not rows:
+        return []
+    first = rows[0]
+    same = [r for r in rows if r["table"] == first["table"]]
+    return same[:max(1, how_many)]
 
 
 def fparam(entity: str, prop: str, index: int, length: int) -> Dict[str, Any]:
@@ -199,6 +214,7 @@ def main() -> int:
     init = by_name[pick["label"]]
     init_fields = [(c["table"], c["column"]) for c in init["dependencies"]["columns"]]
     first_model = cat["modelFields"]["rows"][0] if cat["modelFields"]["rows"] else None
+    record_fields = initial_record_fields(cat["modelFields"]["rows"], layout.get("recordFieldsInitial", 3))
 
     # --- scaffold (official) ------------------------------------------------------------------------------
     exe = common.find_npm_cli("powerbi-report-author")
@@ -245,8 +261,8 @@ def main() -> int:
             elif t == "fieldSlicer":
                 if not first_model:
                     continue
-                nameof = f"'{first_model['table']}'[{first_model['column']}]"
-                v = build_slicer(ds, vid, pos, z, sv, FM, "Campo", "Nombre Campo", nameof, first_model["label"], False, spec["title"])
+                nameofs = [f"'{r['table']}'[{r['column']}]" for r in record_fields]
+                v = build_slicer(ds, vid, pos, z, sv, FM, "Campo", "Nombre Campo", nameofs, [r["label"] for r in record_fields], False, spec["title"])
                 ref("column", FM, "Campo", where); ref("column", FM, "Nombre Campo", where)
             elif t == "metricValueCard":
                 v = build_card(ds, vid, pos, z, sv, meas_field(init["table"], init["name"]), init["table"], init["name"],
@@ -255,6 +271,11 @@ def main() -> int:
             elif t == "metricNameCard":
                 v = build_card(ds, vid, pos, z, sv, meas_field(HOST, "Nombre Métrica Seleccionada"), HOST, "Nombre Métrica Seleccionada",
                                None, spec["title"], "text")
+                ref("measure", HOST, "Nombre Métrica Seleccionada", where)
+            elif t == "metricNameTable":
+                # a one-column table instead of a card: table cells wrap long text, the card cuts it with "..."
+                v = build_table(ds, vid, pos, z, sv, [proj(meas_field(HOST, "Nombre Métrica Seleccionada"), "meas", HOST,
+                                                           "Nombre Métrica Seleccionada", display=spec["title"])], None, None, columns="grow", big=True)
                 ref("measure", HOST, "Nombre Métrica Seleccionada", where)
             elif t == "daxTable":
                 v = build_table(ds, vid, pos, z, sv, [proj(meas_field(HOST, "DAX Métrica Seleccionada"), "meas", HOST,
@@ -271,9 +292,11 @@ def main() -> int:
             elif t == "rowsTable":
                 if not first_model:
                     continue
-                v = build_table(ds, vid, pos, z, sv, [proj(col_field(first_model["table"], first_model["column"]), "col", first_model["table"], first_model["column"])],
-                                [fparam(FM, "Campo", 0, 1)], spec["title"])
-                ref("column", first_model["table"], first_model["column"], where); ref("column", FM, "Campo", where)
+                v = build_table(ds, vid, pos, z, sv, [proj(col_field(r["table"], r["column"]), "col", r["table"], r["column"]) for r in record_fields],
+                                [fparam(FM, "Campo", 0, len(record_fields))], spec["title"])
+                for r in record_fields:
+                    ref("column", r["table"], r["column"], where)
+                ref("column", FM, "Campo", where)
             else:
                 raise SystemExit(f"unknown visual type in layout: {t}")
             common.write_json(os.path.join(pdir, "visuals", vid, "visual.json"), v)
@@ -298,7 +321,8 @@ def main() -> int:
         "project": {"pbip": os.path.join(root, f"{base}.pbip"), "reportDir": report_dir},
         "pages": [{"id": pid, "displayName": pg["displayName"], "visuals": len(pg["visuals"])} for pid, pg in zip(page_ids, layout["pages"])],
         "initialState": {"metric": init["name"], "metricId": init["id"], "fields": [f"{a}[{b}]" for a, b in init_fields],
-                         "firstModelField": first_model["label"] if first_model else None},
+                         "firstModelField": first_model["label"] if first_model else None,
+                         "recordFields": [r["label"] for r in record_fields]},
         "semanticReferences": [{"kind": k, "entity": e, "property": p} for k, e, p in sorted(uniq)],
         "evidence": {"jsonStructure": "derived from reference report + validated with powerbi-report-author validate (see validation-report.md)",
                      "rendering": "NOT verified by this skill; the tester reports whether Desktop rendering was checked"},

@@ -12,8 +12,8 @@ Tareas pendientes, sin orden de entrega cerrado. Lo que está **verificado** y l
 
 ## Aspecto y diseño
 Hecho en el rediseño visual (ver `CHANGELOG.md`): sistema de diseño con tokens, tema propio, navegador de páginas, capturas en `docs/img/`.
-- [ ] **Nombre de métrica largo** en la tarjeta «Métrica seleccionada»: hoy se corta con «…» (Desktop no aplica el ajuste de texto). Probar otra forma de mostrarlo completo.
-- [ ] **Sangría de la fórmula DAX**: la celda de tabla no conserva los espacios iniciales. Buscar una forma de mostrarla sin alterar el texto copiable.
+- [x] ~~Nombre de métrica largo en la tarjeta «Métrica seleccionada»~~: resuelto mostrándolo en una tabla de una columna (ajusta el texto). Queda el corte con «…» en el segmentador y en la cabecera del desglose.
+- [ ] **Sangría de la fórmula DAX**: la celda de tabla no conserva los espacios iniciales. Descartado con evidencia: los espacios Unicode (el motor DAX los rechaza con `Invalid token`) y los tabuladores (el motor los acepta pero la celda no los muestra). Solo quedaría explorar otro tipo de visual.
 - [ ] **Panel «Filtros»**: comprobar en vista de lectura y en el servicio que queda oculto (en modo edición de Desktop sigue visible).
 - [ ] **Estado «hover»** del navegador de páginas y accesibilidad (alto contraste, lector de pantalla, contraste de colores medido).
 - [ ] Más de dos páginas, otras resoluciones y otras tipografías (hoy Segoe UI / Consolas).

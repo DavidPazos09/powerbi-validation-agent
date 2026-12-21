@@ -5,6 +5,19 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
+Polish of the visual overhaul: long metric names and a richer starting point for the record-inspection page.
+
+### Added
+- The record-inspection page now opens with **up to three related fields** preselected (the first fields of the first model table), so it shows several columns side by side. `recordFieldsInitial` in `layout.json` sets how many (default 3). The slicer's saved selection supports several values, in the structure Desktop itself stores.
+
+### Changed
+- The screenshots in `docs/img/` were retaken with the current design (name table, three record fields).
+- The selected metric's name is shown in a one-column table instead of a card: a long name (130 characters tested) is now shown in full on two lines instead of being cut with "…". With a short name the card is a bit emptier. KPI row 120 px, formula card 208 px.
+- Documented, with evidence, why the formula's indentation cannot be shown in a table cell (Unicode spaces are rejected by the DAX engine; tabs are accepted but not displayed).
+- Tests: the name table is checked against the official catalog, and every layout visual is checked to stay inside the 1280×720 canvas and on the 8 px grid.
+
 ## [0.3.0] - 2026-12-21
 
 Visual overhaul of the generated report, plus a fix for a defect that affected earlier versions.
@@ -81,7 +94,8 @@ First public release: a proof of concept. Read `docs/limitations.md` before rely
 - Not tested with Codex or Claude Code; only one corporate assistant was used to load the skills.
 - Remote semantic models (live connection) and `model.bim` are not supported.
 
-[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/DavidPazos09/powerbi-validation-agent/releases/tag/v0.1.0

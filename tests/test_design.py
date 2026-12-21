@@ -110,6 +110,27 @@ class TestDesignObjects(unittest.TestCase):
         # headers stay on one line: a long metric name used as a header must not make the header row tall
         self.assertEqual(fixed["wordWrap"], d.boolean(False))
 
+    def test_single_column_name_table_wraps_long_text(self):
+        # the metric name is shown in a one-column table because table cells wrap long text and the card cuts it with an ellipsis
+        t = self.ds.table(columns="grow", big=True)
+        self.assertEqual(t["values"][0]["properties"]["wordWrap"], d.boolean(True))
+        self.assertEqual(t["values"][0]["properties"]["fontSize"], d.num(12))
+        self.assertEqual(t["columnHeaders"][0]["properties"]["columnAdjustment"], d.string("growToFit"))
+        self.assertNotEqual(t["values"][0]["properties"]["fontSize"], self.ds.table()["values"][0]["properties"]["fontSize"])
+
+    def test_layout_uses_known_visual_types_and_stays_on_the_canvas(self):
+        with open(LAYOUT, encoding="utf-8") as fh:
+            layout = json.load(fh)
+        known = {"band", "heading", "subheading", "note", "pageNav", "metricSlicer", "fieldSlicer", "metricValueCard", "metricNameCard",
+                 "metricNameTable", "daxTable", "metricFieldsTable", "rowsTable"}
+        for pg in layout["pages"]:
+            for v in pg["visuals"]:
+                self.assertIn(v["type"], known, f"{pg['id']}/{v['id']}")
+                p = v["pos"]
+                self.assertTrue(0 <= p["x"] and p["x"] + p["w"] <= 1280 and 0 <= p["y"] and p["y"] + p["h"] <= 720, f"{pg['id']}/{v['id']} leaves the 1280x720 canvas")
+                self.assertTrue(all(p[k] % 8 == 0 for k in ("x", "y", "w", "h")) or v["id"] in ("heading", "subheading", "nav"),
+                                f"{pg['id']}/{v['id']} is off the 8 px grid")
+
     def test_theme_is_consistent(self):
         th = self.ds.theme()
         self.assertEqual(th["name"], self.ds.theme_file_name())  # Power BI refuses a theme whose name differs from its file name
@@ -128,6 +149,39 @@ class TestDesignObjects(unittest.TestCase):
     def test_decorative_shapes_hide_their_title(self):
         t = self.ds.bare("Cabecera")["title"][0]["properties"]
         self.assertEqual(t["show"], d.boolean(False))
+
+
+class TestRecordPageInitialState(unittest.TestCase):
+    ROWS = [{"table": "A", "column": "c1", "label": "[A] c1"}, {"table": "A", "column": "c2", "label": "[A] c2"},
+            {"table": "A", "column": "c3", "label": "[A] c3"}, {"table": "A", "column": "c4", "label": "[A] c4"},
+            {"table": "B", "column": "d1", "label": "[B] d1"}]
+
+    def test_preselects_several_fields_of_the_same_table(self):
+        got = br.initial_record_fields(self.ROWS, 3)
+        self.assertEqual([r["label"] for r in got], ["[A] c1", "[A] c2", "[A] c3"])
+        self.assertEqual({r["table"] for r in got}, {"A"})   # related columns side by side, never a mix of tables
+
+    def test_fewer_columns_than_requested_and_edge_cases(self):
+        self.assertEqual([r["label"] for r in br.initial_record_fields([self.ROWS[4]], 3)], ["[B] d1"])
+        self.assertEqual(br.initial_record_fields([], 3), [])
+        self.assertEqual(len(br.initial_record_fields(self.ROWS, 0)), 1)  # always at least one
+
+    def test_slicer_filter_stores_one_value_list_per_selected_value(self):
+        # structure verified against a Desktop-authored report: Values = [[v1], [v2], ...]
+        f = br.slicer_filter("Campos", "Nombre Campo", "Campo", ["'A'[c1]", "'A'[c2]"], ["[A] c1", "[A] c2"])["filter"]["Where"][0]
+        self.assertEqual(len(f["Condition"]["In"]["Values"]), 2)
+        meta = f["Annotations"]["filterExpressionMetadata"]
+        self.assertEqual(len(meta["decomposedIdentities"]["values"]), 2)
+        self.assertEqual([m["0"] for m in meta["valueMap"]], ["[A] c1", "[A] c2"])
+        one = br.slicer_filter("Campos", "Nombre Campo", "Campo", "'A'[c1]", "[A] c1")["filter"]["Where"][0]
+        self.assertEqual(len(one["Condition"]["In"]["Values"]), 1)   # the single-value form still works
+
+    def test_literal_quotes_are_doubled_as_desktop_stores_them(self):
+        self.assertEqual(br.q("'A'[c1]"), "'" + "''A''[c1]" + "'")
+
+    def test_label_count_must_match(self):
+        with self.assertRaises(AssertionError):
+            br.slicer_filter("E", "h", "d", ["a", "b"], ["only one"])
 
 
 class TestFieldParameterSlots(unittest.TestCase):
@@ -167,6 +221,7 @@ class TestAgainstTheOfficialCatalog(unittest.TestCase):
         self.check("cardVisual", ds.card("text"), "card/text")
         self.check("tableEx", ds.table(columns="fixed"), "table/fixed")
         self.check("tableEx", ds.table(mono=True, columns="grow"), "table/grow")
+        self.check("tableEx", ds.table(columns="grow", big=True), "table/big")
         self.check("slicer", ds.slicer(), "slicer")
         self.check("pageNavigator", ds.navigator(2), "navigator")
         for role in ("band", "heading", "subheading", "note"):

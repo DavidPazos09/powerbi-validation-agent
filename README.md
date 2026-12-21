@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![version](https://img.shields.io/badge/version-0.3.0%20(proof%20of%20concept)-orange)
+![version](https://img.shields.io/badge/version-0.3.1%20(proof%20of%20concept)-orange)
 
 Arnés agentic (un orquestador + cinco skills + scripts deterministas) que, a partir de un modelo semántico de Power BI, genera un **PBIP independiente**
 con una herramienta de validación de métricas: selector de medidas, valor, fórmula DAX, desglose por los campos que participan e inspección de registros.
