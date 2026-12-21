@@ -2,11 +2,16 @@
 
 [![ci](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![version](https://img.shields.io/badge/version-0.2.0%20(proof%20of%20concept)-orange)
+![version](https://img.shields.io/badge/version-0.3.0%20(proof%20of%20concept)-orange)
 
 Arnés agentic (un orquestador + cinco skills + scripts deterministas) que, a partir de un modelo semántico de Power BI, genera un **PBIP independiente**
 con una herramienta de validación de métricas: selector de medidas, valor, fórmula DAX, desglose por los campos que participan e inspección de registros.
 **No modifica el modelo de origen.**
+
+![Página de validación de métricas](docs/img/validation-page.png)
+
+<sub>Informe generado a partir del modelo sintético incluido (`examples/synthetic-model/`), abierto en Power BI Desktop. Segunda página: [inspección de registros](docs/img/records-page.png).
+Las capturas son de Power BI Desktop 2.161; el diseño se puede cambiar editando los *tokens* de `templates/validation-report/layout.json`.</sub>
 
 ## Contenido
 - [Cómo funciona](#cómo-funciona)

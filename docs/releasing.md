@@ -42,5 +42,6 @@ The single source of truth for the version is `scripts/pbv/__init__.py` (`__vers
 7. **Check the CI** of the tagged commit is green, and that a fresh clone passes the tests.
 
 ## Rules
+- **Review every image by eye before publishing.** `audit_publish.py` cannot read pictures (it lists them as "not scanned"). Screenshots must come from the synthetic model, cropped to the report canvas (no window title, no filter pane, no user name).
 - Never rewrite published history to "tidy" a release. If something sensitive slipped in, treat it as an incident (see `SECURITY.md`), not as a release step.
 - The changelog states what is **verified** and what is not; do not move a limitation out of "Known limitations" without evidence.

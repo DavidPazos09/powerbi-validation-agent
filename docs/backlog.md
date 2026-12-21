@@ -11,8 +11,14 @@ Tareas pendientes, sin orden de entrega cerrado. Lo que está **verificado** y l
   - orden, formato y anchura de las columnas.
 
 ## Aspecto y diseño
-- [ ] **Mejorar y cuidar el aspecto visual** del PBIP generado (plantilla `templates/validation-report/layout.json` y tema). Debe mantenerse genérico (sin marca ni datos de cliente) y cada cambio de propiedades debe contrastarse con `powerbi-report-author catalog describe` y abrirse en Desktop.
-- [ ] Capturas automáticas de las páginas (`powerbi-desktop screenshot-all`) como evidencia del render; hoy el render lo confirma una persona.
+Hecho en el rediseño visual (ver `CHANGELOG.md`): sistema de diseño con tokens, tema propio, navegador de páginas, capturas en `docs/img/`.
+- [ ] **Nombre de métrica largo** en la tarjeta «Métrica seleccionada»: hoy se corta con «…» (Desktop no aplica el ajuste de texto). Probar otra forma de mostrarlo completo.
+- [ ] **Sangría de la fórmula DAX**: la celda de tabla no conserva los espacios iniciales. Buscar una forma de mostrarla sin alterar el texto copiable.
+- [ ] **Panel «Filtros»**: comprobar en vista de lectura y en el servicio que queda oculto (en modo edición de Desktop sigue visible).
+- [ ] **Estado «hover»** del navegador de páginas y accesibilidad (alto contraste, lector de pantalla, contraste de colores medido).
+- [ ] Más de dos páginas, otras resoluciones y otras tipografías (hoy Segoe UI / Consolas).
+- [ ] Alinear cifras a la derecha en las cabeceras de las tablas cuyas columnas elige un parámetro de campo (hoy: cabecera a la izquierda, cifras a la derecha).
+- [ ] Automatizar la captura de las páginas (bucle `reload` + `screenshot-all` como paso reproducible, sin datos de cliente).
 
 ## Modelos publicados
 - [ ] **Informe «solo nombres y valores»** cuando el modelo es visible pero su definición está denegada (`no-formulas`): generar un modelo compuesto sobre el publicado. Hoy la tubería se detiene. Una prueba manual funcionó; falta generarlo y verificarlo, y asumir que no habrá fórmulas (las medidas remotas son `EXTERNALMEASURE`).

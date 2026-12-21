@@ -6,7 +6,8 @@ Lo que **no** está probado o no se soporta. Este documento manda sobre cualquie
 | Pendiente | Motivo / cómo cerrarlo |
 |---|---|
 | Validación del esquema JSON remoto de PBIR | Si la red no alcanza `developer.microsoft.com/json-schemas`, `powerbi-report-author validate` solo hace comprobaciones estructurales (`--no-schema`). El tester lo avisa (S15). |
-| Render automático de los visuales | No hay pruebas automáticas de render: la apertura, el segmentador y el aspecto los confirmó una persona. Para capturas: `powerbi-desktop screenshot-all`. |
+| Render automático de los visuales | No hay pruebas automáticas de render: la apertura, el segmentador y el aspecto los confirma una persona. Hay un bucle manual (`powerbi-desktop reload` + `screenshot-all`) que permite revisar capturas, pero no es una prueba que pase o falle. |
+| Panel «Filtros» oculto | El diseño marca el panel de filtros como oculto en `report.json` (igual que un informe creado en Desktop), pero **Desktop en modo edición lo sigue mostrando**. Se supone que se oculta en la vista de lectura y en el servicio; **no está verificado**. |
 | Modelos remotos y modelos compuestos | No soportados (ver límite 3). |
 | Servicio de Power BI, RLS y otros usuarios | Solo se probó en Desktop con el propietario del modelo (ver límite 5). |
 
@@ -72,6 +73,15 @@ la validación de **valores** exige acceso al origen y se anota como no realizad
     - **No verificado**: el uso con una cuenta que solo tenga lectura (modo `no-formulas`), el comportamiento con cuentas invitadas de otros tenants distintos del probado y con modelos de mucho tamaño (el tiempo máximo de espera de la operación es 180 s).
     - **Entorno**: detrás de un proxy corporativo que inspecciona TLS hizo falta `--ca-bundle`. Sin él, la conexión falla con `CERTIFICATE_VERIFY_FAILED`; la verificación nunca se desactiva.
     - **No se genera el informe «solo nombres y valores»** (modo B, compuesto sobre el modelo publicado). Se probó a mano con un modelo base compuesto creado en Desktop y funcionó (valor y nombre cambian al elegir una métrica), pero **generarlo desde cero no está implementado ni verificado**.
+13. **Aspecto visual** (diseño `CalmSlate`, plantilla 0.2.0). Verificado en Power BI Desktop 2.161 con una persona mirando y con capturas: el modelo sintético y un modelo sintético de estrés (nombre de métrica de 130 caracteres y fórmula de 28 líneas) abren sin diálogo de error. Límites conocidos:
+    - **Un nombre de métrica muy largo se corta con «…»** en la tarjeta «Métrica seleccionada», aunque la propiedad de ajuste de texto está activa (Desktop no la aplica a ese valor). El nombre completo se ve en el segmentador (con «…» si es muy largo) y no afecta a la función.
+    - **La fórmula DAX pierde la sangría de cada línea**: una celda de tabla no conserva los espacios iniciales. No se corrige a propósito: sustituir espacios por espacios duros alteraría el texto al copiarlo. Una fórmula larga aparece con barra de desplazamiento dentro de la tarjeta.
+    - **Cabeceras y cifras**: en las tablas cuyas columnas elige un parámetro de campo, las cabeceras van alineadas a la izquierda y los números a la derecha (la alineación por columna no se puede fijar porque las columnas cambian al elegir). Con columnas de ancho fijo el desajuste queda acotado.
+    - **La cabecera de una columna larga se trunca a una línea** (un nombre de métrica usado como cabecera no debe volver alta la fila de cabeceras).
+    - **Navegador de páginas**: sus estados (actual, resto, hover) son los que lista el catálogo oficial; se comprobó el aspecto de «actual» y «resto» en capturas. El estado «hover» no se ha comprobado.
+    - **Tipografía**: se usa Segoe UI y Consolas, presentes en Windows. En otros sistemas Power BI los sustituirá y el aspecto cambiará.
+    - Solo se ha probado el diseño con **dos páginas** y con las dimensiones 1280×720 (ajustada a la página). No se ha revisado con lectores de pantalla ni en alto contraste.
+14. **Defecto corregido en el generador (afecta a versiones anteriores)**: en la tabla de desglose, el segundo parámetro de campo llevaba como `index` el número de campos de la métrica en lugar de su posición (`1`). Con una métrica inicial de **dos o más campos**, Desktop mostraba un diálogo de error al abrir (reproducido con una métrica de 3 campos: `Cannot read properties of undefined (reading 'queryRef')`); con un solo campo el valor coincidía por casualidad. Los informes ya generados con una métrica inicial de varios campos deben regenerarse. La corrección está probada con tests y verificada abriéndolo en Desktop.
 
 ## Dependencias de versión
 Power BI Desktop 2.161.x (Store) · `@microsoft/powerbi-report-authoring-cli` 0.5.0 (Public preview) · `@microsoft/powerbi-desktop-bridge-cli` 1.1.0 ·

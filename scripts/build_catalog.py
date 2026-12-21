@@ -100,6 +100,10 @@ def main() -> int:
     for t in manifest["tables"]:
         if t["kind"] in ("calculationGroup", "measureTable") or t["name"] in own:
             continue
+        # A table that only hosts measures often keeps one hidden placeholder column ("Enter data"). It is not a useful field
+        # and, being first in the model, it used to be the initially selected field of the record-inspection page (an empty table).
+        if t["measures"] and t["columns"] and all(c["isHidden"] for c in t["columns"]):
+            continue
         for c in t["columns"]:
             if c["isHidden"] and not cfg.get("includeHiddenColumns", True):
                 continue

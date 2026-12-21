@@ -2,7 +2,9 @@
 """Skill 4 - validation-report.
 
 Builds the PBIR report of the validation tool on top of an OFFICIAL scaffold (``powerbi-report-author scaffold``),
-then writes pages/visuals from the declarative layout in templates/validation-report/layout.json.
+then writes pages/visuals from the declarative layout in templates/validation-report/layout.json and styles them with
+the design tokens of that same file (``pbv/design.py``: palette, fonts, card surfaces, tables, report theme).
+
 The visual JSON follows the structures observed in the reference report (see docs/architecture.md):
 
   * slicer over the field-parameter display column, strictSingleSelect, preselected through objects.general.filter
@@ -17,15 +19,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pbv import __version__, common  # noqa: E402
+from pbv.design import Design, boolean, num, string  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAYOUT = os.path.join(HERE, "..", "templates", "validation-report", "layout.json")
 VC_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/{v}/schema.json"
+PAGE_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json"
 
 
 def lit(v: str) -> Dict[str, Any]:
@@ -45,16 +50,15 @@ def meas_field(entity: str, prop: str) -> Dict[str, Any]:
     return {"Measure": {"Expression": {"SourceRef": {"Entity": entity}}, "Property": prop}}
 
 
-def proj(field: Dict[str, Any], kind: str, entity: str, prop: str, bracket_name: bool = True, active: Optional[bool] = None) -> Dict[str, Any]:
+def proj(field: Dict[str, Any], kind: str, entity: str, prop: str, bracket_name: bool = True,
+         active: Optional[bool] = None, display: Optional[str] = None) -> Dict[str, Any]:
     native = f"{entity}[{prop}]" if (bracket_name and kind == "col") else prop
-    p = {"field": field, "queryRef": f"{entity}.{prop}", "nativeQueryRef": native}
+    p: Dict[str, Any] = {"field": field, "queryRef": f"{entity}.{prop}", "nativeQueryRef": native}
     if active is not None:
         p["active"] = active
+    if display:
+        p["displayName"] = display  # header text shown in the table (rename for this visual)
     return p
-
-
-def title_obj(text: str) -> Dict[str, Any]:
-    return {"title": [{"properties": {"show": lit("true"), "text": lit(q(text))}}]}
 
 
 def base_visual(name: str, pos: Dict[str, Any], z: int, schema_v: str) -> Dict[str, Any]:
@@ -73,60 +77,92 @@ def slicer_filter(entity: str, hidden_col: str, display_col: str, nameof_value: 
             "valueMap": [{"0": label}]}}}]}}
 
 
-def build_slicer(name, pos, z, sv, entity, display_col, hidden_col, nameof_value, label, single, title) -> Dict[str, Any]:
+def build_slicer(ds: Design, name, pos, z, sv, entity, display_col, hidden_col, nameof_value, label, single, title) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
+    objects = {
+        "general": [{"properties": {"orientation": lit("0D"),
+                                    "filter": slicer_filter(entity, hidden_col, display_col, nameof_value, label),
+                                    "selfFilterEnabled": lit("true")}}],
+        "selection": [{"properties": {"selectAllCheckboxEnabled": lit("false" if single else "true"),
+                                      "strictSingleSelect": lit("true" if single else "false")}}],
+        **ds.slicer()}
     v["visual"] = {
         "visualType": "slicer",
         "query": {"queryState": {"Values": {"projections": [
             {"field": col_field(entity, display_col), "queryRef": f"{entity}.{display_col}", "nativeQueryRef": display_col, "active": True}]}}},
-        "objects": {
-            "general": [{"properties": {"orientation": lit("0D"),
-                                        "filter": slicer_filter(entity, hidden_col, display_col, nameof_value, label),
-                                        "selfFilterEnabled": lit("true")}}],
-            "selection": [{"properties": {"selectAllCheckboxEnabled": lit("false" if single else "true"),
-                                          "strictSingleSelect": lit("true" if single else "false")}}],
-            "header": [{"properties": {"textSize": lit("10D")}}],
-            "items": [{"properties": {"textSize": lit("10D")}}]},
-        "visualContainerObjects": title_obj(title),
+        "objects": objects,
+        "visualContainerObjects": ds.surface(title),
         "drillFilterOtherVisuals": True}
     return v
 
 
-def build_card(name, pos, z, sv, field, entity, prop, params, title) -> Dict[str, Any]:
+def build_card(ds: Design, name, pos, z, sv, field, entity, prop, params, title, kind) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
     state = {"Data": {"projections": [proj(field, "meas", entity, prop)]}}
     if params:
         state["Data"]["fieldParameters"] = params
     v["visual"] = {"visualType": "cardVisual", "query": {"queryState": state, "sortDefinition": {"isDefaultSort": True}},
-                   "objects": {"label": [{"properties": {"show": lit("false")}, "selector": {"id": "default"}}],
-                               "value": [{"properties": {"fontSize": lit("20D"), "bold": lit("true"),
-                                                         "horizontalAlignment": lit("'center'")}, "selector": {"id": "default"}}]},
-                   "visualContainerObjects": title_obj(title), "drillFilterOtherVisuals": True}
+                   "objects": ds.card(kind), "visualContainerObjects": ds.surface(title), "drillFilterOtherVisuals": True}
     return v
 
 
-def build_table(name, pos, z, sv, projections, params, title) -> Dict[str, Any]:
+def build_table(ds: Design, name, pos, z, sv, projections, params, title, mono=False) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
     state = {"Values": {"projections": projections}}
     if params:
         state["Values"]["fieldParameters"] = params
-    v["visual"] = {"visualType": "tableEx", "query": {"queryState": state},
-                   "objects": {"grid": [{"properties": {"rowPadding": lit("2D")}}]},
-                   "visualContainerObjects": {**title_obj(title)}, "drillFilterOtherVisuals": True}
+    v["visual"] = {"visualType": "tableEx", "query": {"queryState": state}, "objects": ds.table(mono=mono, columns="grow" if mono else "fixed"),
+                   "visualContainerObjects": ds.surface(title), "drillFilterOtherVisuals": True}
     return v
 
 
-def build_textbox(name, pos, z, sv, text, size="12pt", bold=False) -> Dict[str, Any]:
+def build_shape(ds: Design, name, pos, z, sv, role, text, alt) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
-    run = {"value": text, "textStyle": {"fontSize": size, **({"fontWeight": "bold"} if bold else {})}}
-    v["visual"] = {"visualType": "textbox",
-                   "objects": {"general": [{"properties": {"paragraphs": [{"textRuns": [run], "horizontalTextAlignment": "left"}]}}]},
+    v["visual"] = {"visualType": "shape", "objects": ds.shape(role, text), "visualContainerObjects": ds.bare(alt or text or role),
+                   "drillFilterOtherVisuals": True}
+    return v
+
+
+def build_nav(ds: Design, name, pos, z, sv, alt, pages) -> Dict[str, Any]:
+    v = base_visual(name, pos, z, sv)
+    v["visual"] = {"visualType": "pageNavigator", "objects": ds.navigator(pages), "visualContainerObjects": ds.bare(alt or "Navegación"),
                    "drillFilterOtherVisuals": True}
     return v
 
 
 def fparam(entity: str, prop: str, index: int, length: int) -> Dict[str, Any]:
     return {"parameterExpr": col_field(entity, prop), "index": index, "length": length}
+
+
+def field_param_slots(fields_table: str, selector_table: str, n_fields: int) -> List[Dict[str, Any]]:
+    """fieldParameters of the breakdown table: [the fields of the metric] + [the metric itself].
+
+    ``index`` is the position of the BLOCK (parameter slot), not of the first projection: a Desktop-authored report with
+    8 fields + 1 metric (9 projections) stores ``Campo index 0 length 8`` and ``Métricas index 1 length 1``. Using the number
+    of fields as index (3 for 3 fields) makes Desktop fail on load ("Cannot read properties of undefined (reading 'queryRef')").
+    """
+    return [fparam(fields_table, "Campo", 0, n_fields), fparam(selector_table, selector_table, 1, 1)]
+
+
+def register_theme(report_dir: str, ds: Design) -> str:
+    """Write the custom report theme and register it in report.json (themeCollection + RegisteredResources), idempotently."""
+    name = ds.theme_file_name()
+    res_dir = os.path.join(report_dir, "StaticResources", "RegisteredResources")
+    common.write_json(os.path.join(res_dir, name), ds.theme())
+    rj_path = os.path.join(report_dir, "definition", "report.json")
+    rj = common.read_json(rj_path)
+    tc = rj.setdefault("themeCollection", {})
+    versions = tc.get("baseTheme", {}).get("reportVersionAtImport", {"visual": "2.11.0", "report": "3.4.0", "page": "2.3.1"})
+    tc["customTheme"] = {"name": name, "reportVersionAtImport": versions, "type": "RegisteredResources"}
+    packages = rj.setdefault("resourcePackages", [])
+    reg = next((p for p in packages if p.get("name") == "RegisteredResources"), None)
+    if reg is None:
+        reg = {"name": "RegisteredResources", "type": "RegisteredResources", "items": []}
+        packages.append(reg)
+    reg["items"] = [i for i in reg.get("items", []) if i.get("type") != "CustomTheme"] + [{"name": name, "path": name, "type": "CustomTheme"}]
+    rj.setdefault("objects", {}).update(ds.report_objects())
+    common.write_json(rj_path, rj)
+    return name
 
 
 def main() -> int:
@@ -140,6 +176,7 @@ def main() -> int:
     cat = common.read_json(args.catalog)
     vm = common.read_json(args.model_manifest)
     layout = common.read_json(args.layout)
+    ds = Design(layout["design"])
     root = vm["project"]["root"]
     base = vm["project"]["baseName"]
     names = cat["config"]["tableNames"]
@@ -172,11 +209,12 @@ def main() -> int:
     if r["code"] != 0:
         raise SystemExit(f"scaffold failed: {r['stderr'][:300] or r['stdout'][:300]}")
     sc = json.loads(r["stdout"])["data"]
-    rep = os.path.join(root, f"{base}.Report", "definition")
+    report_dir = os.path.join(root, f"{base}.Report")
+    rep = os.path.join(report_dir, "definition")
     pages_dir = os.path.join(rep, "pages")
     # remove scaffold's blank page; rewrite pages from layout
-    import shutil
     shutil.rmtree(os.path.join(pages_dir, sc["pageId"]))
+    theme_name = register_theme(report_dir, ds)
     refs: List[Dict[str, str]] = []
 
     def ref(kind: str, entity: str, prop: str, where: str) -> None:
@@ -188,49 +226,54 @@ def main() -> int:
         page_ids.append(pid)
         pdir = os.path.join(pages_dir, pid)
         common.write_json(os.path.join(pdir, "page.json"), {
-            "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
-            "name": pid, "displayName": pg["displayName"], "displayOption": "FitToPage", "height": 720, "width": 1280})
+            "$schema": PAGE_SCHEMA, "name": pid, "displayName": pg["displayName"], "displayOption": "FitToPage",
+            "height": 720, "width": 1280, "objects": ds.page()})
         z = 1000
         for spec in pg["visuals"]:
             z += 1000
             vid = common.stable_hex(20, "visual", base, pg["id"], spec["id"])
             pos = spec["pos"]
             t = spec["type"]
-            if t == "textbox":
-                v = build_textbox(vid, pos, z, sv, spec["text"], spec.get("size", "12pt"), spec.get("bold", False))
+            where = f"{pg['id']}/{spec['id']}"
+            if t in ("band", "heading", "subheading", "note"):
+                v = build_shape(ds, vid, pos, z, sv, t, spec.get("text"), spec.get("name"))
+            elif t == "pageNav":
+                v = build_nav(ds, vid, pos, z, sv, spec.get("name"), len(layout["pages"]))
             elif t == "metricSlicer":
-                v = build_slicer(vid, pos, z, sv, SEL, SEL, f"{SEL} Campos", pick["nameof"], pick["label"], True, spec["title"])
-                ref("column", SEL, SEL, f"{pg['id']}/{spec['id']}"); ref("column", SEL, f"{SEL} Campos", f"{pg['id']}/{spec['id']}")
+                v = build_slicer(ds, vid, pos, z, sv, SEL, SEL, f"{SEL} Campos", pick["nameof"], pick["label"], True, spec["title"])
+                ref("column", SEL, SEL, where); ref("column", SEL, f"{SEL} Campos", where)
             elif t == "fieldSlicer":
                 if not first_model:
                     continue
                 nameof = f"'{first_model['table']}'[{first_model['column']}]"
-                v = build_slicer(vid, pos, z, sv, FM, "Campo", "Nombre Campo", nameof, first_model["label"], False, spec["title"])
-                ref("column", FM, "Campo", f"{pg['id']}/{spec['id']}"); ref("column", FM, "Nombre Campo", f"{pg['id']}/{spec['id']}")
+                v = build_slicer(ds, vid, pos, z, sv, FM, "Campo", "Nombre Campo", nameof, first_model["label"], False, spec["title"])
+                ref("column", FM, "Campo", where); ref("column", FM, "Nombre Campo", where)
             elif t == "metricValueCard":
-                v = build_card(vid, pos, z, sv, meas_field(init["table"], init["name"]), init["table"], init["name"],
-                               [fparam(SEL, SEL, 0, 1)], spec["title"])
-                ref("measure", init["table"], init["name"], f"{pg['id']}/{spec['id']}"); ref("column", SEL, SEL, f"{pg['id']}/{spec['id']}")
+                v = build_card(ds, vid, pos, z, sv, meas_field(init["table"], init["name"]), init["table"], init["name"],
+                               [fparam(SEL, SEL, 0, 1)], spec["title"], "value")
+                ref("measure", init["table"], init["name"], where); ref("column", SEL, SEL, where)
             elif t == "metricNameCard":
-                v = build_card(vid, pos, z, sv, meas_field(HOST, "Nombre Métrica Seleccionada"), HOST, "Nombre Métrica Seleccionada", None, spec["title"])
-                ref("measure", HOST, "Nombre Métrica Seleccionada", f"{pg['id']}/{spec['id']}")
+                v = build_card(ds, vid, pos, z, sv, meas_field(HOST, "Nombre Métrica Seleccionada"), HOST, "Nombre Métrica Seleccionada",
+                               None, spec["title"], "text")
+                ref("measure", HOST, "Nombre Métrica Seleccionada", where)
             elif t == "daxTable":
-                v = build_table(vid, pos, z, sv, [proj(meas_field(HOST, "DAX Métrica Seleccionada"), "meas", HOST, "DAX Métrica Seleccionada")], None, spec["title"])
-                ref("measure", HOST, "DAX Métrica Seleccionada", f"{pg['id']}/{spec['id']}")
+                v = build_table(ds, vid, pos, z, sv, [proj(meas_field(HOST, "DAX Métrica Seleccionada"), "meas", HOST,
+                                                           "DAX Métrica Seleccionada", display="Fórmula DAX")], None, spec["title"], mono=True)
+                ref("measure", HOST, "DAX Métrica Seleccionada", where)
             elif t == "metricFieldsTable":
                 ps = [proj(col_field(a, b), "col", a, b) for a, b in init_fields]
                 ps.append(proj(meas_field(init["table"], init["name"]), "meas", init["table"], init["name"]))
-                v = build_table(vid, pos, z, sv, ps, [fparam(MF, "Campo", 0, len(init_fields)), fparam(SEL, SEL, len(init_fields), 1)], spec["title"])
+                v = build_table(ds, vid, pos, z, sv, ps, field_param_slots(MF, SEL, len(init_fields)), spec["title"])
                 for a, b in init_fields:
-                    ref("column", a, b, f"{pg['id']}/{spec['id']}")
-                ref("measure", init["table"], init["name"], f"{pg['id']}/{spec['id']}")
-                ref("column", MF, "Campo", f"{pg['id']}/{spec['id']}"); ref("column", SEL, SEL, f"{pg['id']}/{spec['id']}")
+                    ref("column", a, b, where)
+                ref("measure", init["table"], init["name"], where)
+                ref("column", MF, "Campo", where); ref("column", SEL, SEL, where)
             elif t == "rowsTable":
                 if not first_model:
                     continue
-                v = build_table(vid, pos, z, sv, [proj(col_field(first_model["table"], first_model["column"]), "col", first_model["table"], first_model["column"])],
+                v = build_table(ds, vid, pos, z, sv, [proj(col_field(first_model["table"], first_model["column"]), "col", first_model["table"], first_model["column"])],
                                 [fparam(FM, "Campo", 0, 1)], spec["title"])
-                ref("column", first_model["table"], first_model["column"], f"{pg['id']}/{spec['id']}"); ref("column", FM, "Campo", f"{pg['id']}/{spec['id']}")
+                ref("column", first_model["table"], first_model["column"], where); ref("column", FM, "Campo", where)
             else:
                 raise SystemExit(f"unknown visual type in layout: {t}")
             common.write_json(os.path.join(pdir, "visuals", vid, "visual.json"), v)
@@ -239,7 +282,7 @@ def main() -> int:
         "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
         "pageOrder": page_ids, "activePageName": page_ids[0]})
     # deterministic logicalId for idempotent re-runs
-    plat = os.path.join(root, f"{base}.Report", ".platform")
+    plat = os.path.join(report_dir, ".platform")
     pj = common.read_json(plat)
     pj["config"]["logicalId"] = common.stable_uuid("logical", "report", base)
     common.write_json(plat, pj)
@@ -250,8 +293,9 @@ def main() -> int:
         "tool": {"name": "powerbi-validation-agent", "version": __version__, "skill": "validation-report"},
         "generatedAt": common.utc_now(),
         "template": {"name": layout["name"], "version": layout["version"], "visualContainerSchema": sv},
+        "design": {"name": layout["design"].get("name"), "theme": theme_name},
         "scaffold": {"cli": "powerbi-report-author scaffold --offline", "reportSchema": "as pinned by the installed CLI"},
-        "project": {"pbip": os.path.join(root, f"{base}.pbip"), "reportDir": os.path.join(root, f"{base}.Report")},
+        "project": {"pbip": os.path.join(root, f"{base}.pbip"), "reportDir": report_dir},
         "pages": [{"id": pid, "displayName": pg["displayName"], "visuals": len(pg["visuals"])} for pid, pg in zip(page_ids, layout["pages"])],
         "initialState": {"metric": init["name"], "metricId": init["id"], "fields": [f"{a}[{b}]" for a, b in init_fields],
                          "firstModelField": first_model["label"] if first_model else None},
@@ -260,7 +304,8 @@ def main() -> int:
                      "rendering": "NOT verified by this skill; the tester reports whether Desktop rendering was checked"},
     }
     common.write_json(os.path.join(root, "report-manifest.json"), out)
-    print(json.dumps({"pbip": out["project"]["pbip"], "pages": len(page_ids), "references": len(uniq), "initialMetric": init["name"]}, ensure_ascii=False))
+    print(json.dumps({"pbip": out["project"]["pbip"], "pages": len(page_ids), "references": len(uniq), "initialMetric": init["name"],
+                      "theme": theme_name}, ensure_ascii=False))
     return 0
 
 

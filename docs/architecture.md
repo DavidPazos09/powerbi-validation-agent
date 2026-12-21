@@ -42,6 +42,8 @@ La IA inspecciona, decide y diagnostica; los scripts hacen las transformaciones 
 - **Evidencia explícita** en cada comprobación; el tester nunca declara apertura en Desktop ni render.
 - **Sin framework multiagente**: un orquestador + `run_pipeline.py` bastan.
 - **DAX solo lectura**: `run_dax.ps1` (localhost, `EVALUATE`/`DEFINE`) y `check_tmdl.ps1` (parseo en memoria).
+- **Diseño como datos**: los colores, fuentes y el radio son *tokens* en `layout.json`; `scripts/pbv/design.py` los convierte a objetos PBIR y a un tema del informe. Cada propiedad emitida
+  se contrasta en los tests con el catálogo oficial de formato, y el aspecto se revisa con capturas del modelo sintético (nunca de datos de cliente).
 
 ## Estructura
 `AGENTS.md` · `.agents/skills/<5>/SKILL.md` · `scripts/` (`pbv/` biblioteca, 1 script por skill, `run_pipeline.py`, `run_dax.ps1`, `check_tmdl.ps1`) ·

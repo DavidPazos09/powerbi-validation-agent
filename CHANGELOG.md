@@ -5,6 +5,31 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+Visual overhaul of the generated report, plus a fix for a defect that affected earlier versions.
+
+### Added
+- **Design system** (`scripts/pbv/design.py`) driven by *tokens* in `templates/validation-report/layout.json` (palette, fonts, radius): change the look by editing one block. Generic: no brand, no customer colours.
+- **New look**: dark header band with a page navigator (tab-like buttons), light canvas, white rounded cards with a hairline border and soft shadow, KPI card with an accent bar, formula shown as a monospaced code block, zebra tables, amber note strip. 8 px grid.
+- **Custom report theme** (`CalmSlate-<hash>.json`) generated from the tokens and registered in `report.json`; deterministic file name, so re-runs stay idempotent.
+- `docs/img/` screenshots of the generated report (synthetic model) and a "how it looks" section in the README.
+- `tests/test_design.py` (14 tests): token validation, encoders compared with the official `expr encode` codec, navigator states, theme/file-name consistency, field-parameter slots, and a **conformance test that checks every formatting property the design emits against the official catalog**.
+- `docs/backlog.md` updated.
+
+### Changed
+- Page layout rebalanced after a stress test with a 130-character metric name and a 28-line formula: formula card taller, KPI row compact, breakdown headers on one line, fixed-width columns in tables whose columns are chosen at run time.
+- Default report theme registered as a custom theme (the scaffold's base theme is kept underneath).
+- Decorative text (title, subtitle, note) is now text inside shapes (catalog-validated) instead of text boxes.
+
+### Fixed
+- **Field-parameter `index` of the breakdown table** (defect in 0.1.0 and 0.2.0): the second parameter block used the number of fields as its `index` instead of its position (`1`). With an initial metric of **two or more fields** Desktop showed an error dialog when opening the report. Reports generated earlier with such a metric should be regenerated.
+- The record-inspection page no longer starts on an empty table: hidden placeholder columns of measure-only tables are excluded from the field list.
+- The tester's TMDL parser check is reported as *not run* (not failed) when Power BI Desktop is missing (changed in 0.2.0, kept here).
+
+### Known limitations
+- A metric name longer than the KPI card is cut with "…" (Desktop ignores text wrap on that value); the formula loses its indentation inside a table cell; the filter pane is hidden in `report.json` but Desktop's edit mode still shows it (not verified in reading view). See `docs/limitations.md` §13–14.
+
 ## [0.2.0] - 2026-12-21
 
 Adds **published models as an input**. Still a proof of concept: read `docs/limitations.md`.
@@ -56,6 +81,7 @@ First public release: a proof of concept. Read `docs/limitations.md` before rely
 - Not tested with Codex or Claude Code; only one corporate assistant was used to load the skills.
 - Remote semantic models (live connection) and `model.bim` are not supported.
 
-[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/DavidPazos09/powerbi-validation-agent/releases/tag/v0.1.0
