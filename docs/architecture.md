@@ -4,9 +4,10 @@ Un **único agente orquestador** (`AGENTS.md`) + **cinco skills** + **scripts de
 La IA inspecciona, decide y diagnostica; los scripts hacen las transformaciones repetibles (parseo TMDL, ids, serialización PBIR/TMDL, validaciones).
 
 ```
- PBIP / .SemanticModel / Desktop
-        │ (solo lectura)
-        ▼
+ PBIP / .SemanticModel / Desktop          modelo publicado (área de trabajo)
+        │ (solo lectura)                          │ fetch_published.py: sondeo + getDefinition (solo lectura)
+        │                                         ▼  modo full → carpeta .SemanticModel de trabajo
+        ▼◄────────────────────────────────────────┘  (no-formulas / blocked → se detiene con el motivo)
  [1 model-inspector] ──► model-manifest.json ──┐
         │                                      ▼
         └────────────────────────────► [2 measure-catalog] ──► measures-catalog.json

@@ -7,11 +7,14 @@ metadata:
 
 # model-inspector
 
-**Entrada** — una de: `--pbip <ruta.pbip>` · `--model-dir <carpeta .SemanticModel>` · `--desktop [--pid N]` (+ `--config` opcional con `tableNames`).
-**Salida** — `model-manifest.json` (esquema 1.0) en `--out`. Sale con 0 / 2 (bloqueado) / 3 (instancia ambigua).
+**Entrada** — una de: `--pbip <ruta.pbip>` · `--model-dir <carpeta .SemanticModel>` · `--desktop [--pid N]` · **modelo publicado** `--workspace <área> --model <modelo>` (+ `--config` opcional con `tableNames`).
+**Salida** — `model-manifest.json` (esquema 1.0) en `--out`. Sale con 0 / 2 (bloqueado) / 3 (instancia ambigua) / 4 (modelo publicado sin acceso a las fórmulas).
 
 ## Pasos
 1. `python scripts/inspect_model.py --pbip "<ruta>" --out <work>/01-inspect` (o `--model-dir`, o `--desktop`).
+   **Modelo publicado:** `python scripts/fetch_published.py --workspace "<área>" --model "<modelo>" --out <work>/00-fetch --tenant <tenant>` baja la definición (solo lectura) a una carpeta `.SemanticModel`; después se usa como `--model-dir`. `run_pipeline.py --workspace/--model` lo encadena. Requiere una sesión de Azure CLI; tras un proxy que inspecciona TLS, `--ca-bundle`. La verificación TLS nunca se desactiva.
+   El resultado `fetch-result.json` dice el **modo**: `full` (hay fórmulas, se continúa), `no-formulas` (el modelo es visible pero su definición está denegada: parar y decir que hace falta acceso de escritura o el PBIP) o `blocked` (no encontrado / inalcanzable).
+   El permiso se **sondea**, no se deduce del rol: un 403/404 solo significa «con esta cuenta, ahora, no».
 2. Si sale con **3**: la salida estándar lista candidatos `{pid, file, server}`; pregunta cuál al usuario y repite con `--pid`.
 3. Lee `compatibility.findings`. Bloqueantes: `REMOTE_MODEL`, `TMSL_ONLY`, `NO_DEFINITION`, `NO_MEASURES`, `DUPLICATE_MEASURE`,
    `NAME_COLLISION`, `ALREADY_VALIDATION_MODEL`. Informativos: `DIRECTQUERY`, `CALC_GROUP`, `INACTIVE_RELS`, `PARAMETERS`, `NO_LIVE_INSTANCE`.

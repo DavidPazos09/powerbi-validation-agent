@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidPazos09/powerbi-validation-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![version](https://img.shields.io/badge/version-0.1.0%20(proof%20of%20concept)-orange)
+![version](https://img.shields.io/badge/version-0.2.0%20(proof%20of%20concept)-orange)
 
 Arnés agentic (un orquestador + cinco skills + scripts deterministas) que, a partir de un modelo semántico de Power BI, genera un **PBIP independiente**
 con una herramienta de validación de métricas: selector de medidas, valor, fórmula DAX, desglose por los campos que participan e inspección de registros.
@@ -57,6 +57,12 @@ python scripts\run_pipeline.py --model-dir examples\synthetic-model\Synthetic.Se
 ```
 Genera `Synthetic-Validacion.pbip`, `validation-report.md` y `validation-results.json`. Con un modelo propio, o desde una instancia abierta de Desktop: [`docs/getting-started.md`](docs/getting-started.md).
 
+**Modelo publicado en un área de trabajo** (desde la v0.2.0, solo lectura; necesita Azure CLI con sesión iniciada en el tenant):
+```powershell
+python scripts\run_pipeline.py --workspace "<área>" --model "<modelo>" --tenant <tenant> --out C:\Users\<usuario>\pbv-poc\mi-modelo
+```
+El permiso se **sondea**: si la definición del modelo se puede leer, hay fórmulas y la tubería continúa; si no, se detiene y lo explica. Detalle y límites en [`docs/getting-started.md`](docs/getting-started.md) y [`SECURITY.md`](SECURITY.md).
+
 > **Requisito de datos:** el PBIP generado no contiene datos. Para validar **valores** hay que abrirlo y actualizar con un usuario con acceso al origen.
 > Sin acceso, la herramienta sigue mostrando métricas y **fórmulas DAX**, pero los valores saldrán vacíos.
 
@@ -72,11 +78,11 @@ Todo el detalle, con su evidencia, está en [`docs/limitations.md`](docs/limitat
 |---|---|
 | `AGENTS.md` | instrucciones del orquestador |
 | `.agents/skills/` | las 5 skills |
-| `scripts/` | un script por skill, `run_pipeline.py`, `run_dax.ps1` (DAX solo lectura), `check_tmdl.ps1`, `audit_publish.py` |
+| `scripts/` | un script por skill, `run_pipeline.py`, `fetch_published.py` (modelos publicados, solo lectura), `run_dax.ps1` (DAX solo lectura), `check_tmdl.ps1`, `audit_publish.py` |
 | `templates/validation-report/` | plantilla genérica del informe (sin marca ni datos) |
 | `examples/synthetic-model/` | modelo sintético de demostración |
 | `tests/` | pruebas automáticas |
-| `docs/` | arquitectura, primeros pasos, pruebas, limitaciones, publicación |
+| `docs/` | arquitectura, primeros pasos, pruebas, limitaciones, publicación, [backlog](docs/backlog.md) |
 | `CHANGELOG.md` | historial de versiones |
 
 ## Contribuir

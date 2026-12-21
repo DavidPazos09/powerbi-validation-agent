@@ -46,7 +46,8 @@ la validación de **valores** exige acceso al origen y se anota como no realizad
 1. **Dependencias medida→campo inferidas** de texto DAX (escáner heurístico, no un motor DAX). Precisión y exhaustividad ≈ 98,9 % frente a un catálogo curado a mano; use `fieldOverrides`.
 2. **Nivel 2 (registros)**: mostrar filas **no reproduce** filtros, relaciones inactivas, `CALCULATE`, `USERELATIONSHIP`, `TREATAS`, iteradores ni grupos de cálculo.
    El catálogo marca `partial`/`manual`; esos casos requieren verificación humana. El desglose por campos usa un respaldo (`table-fallback`) para `COUNTROWS(Tabla)`.
-3. **Modelos remotos** (`byConnection`, DirectQuery a modelo semántico): no soportados; se necesita el TMDL. Compatibilidad de las tablas calculadas en modelos compuestos: **no verificada**.
+3. **Modelos remotos** (`byConnection`) no se soportan **como origen directo**: se necesita el TMDL. Dos formas de obtenerlo: el PBIP del modelo, o descargarlo del servicio con `--workspace/--model` (límite 12).
+   Un **informe compuesto** (DirectQuery a un modelo publicado) que muestre solo nombres y valores **no lo genera esta tubería**: en un modelo compuesto las medidas remotas son `EXTERNALMEASURE` y no hay fórmula que leer.
 4. **Modelo `model.bim` (TMSL)** no soportado (convertir a TMDL).
 5. **`INFO.VIEW.MEASURES()`** devuelve medidas ocultas en Desktop con el propietario; en el servicio, con RLS o con otro usuario **no verificado**. Las medidas ocultas aparecen en el selector por defecto.
 6. Medidas **no escalares** (texto, tablas) pueden ser seleccionables hasta que D1 las detecte; excluya con `excludeNamesRegex`. Medidas muy pesadas sin filtro (DirectQuery) aparecen como `TIMEOUT` en D1 (aviso, no fallo).
@@ -62,6 +63,15 @@ la validación de **valores** exige acceso al origen y se anota como no realizad
       que un asistente ejecute la tubería completa en una sesión (requiere permisos de herramientas); ni el comportamiento ante la parada por varias instancias de Desktop.
     - **No se incluye una definición de «agente»**: su formato (campos y carpeta) es propio de cada herramienta.
     - Sin dar confianza al proyecto, muchos asistentes no cargan skills ni ficheros de contexto del repositorio.
+12. **Modelos publicados (`--workspace` / `--model`)**, con su evidencia y sus límites:
+    - **Verificado en un servicio real** (un modelo de producción en un área de pruebas, solo lectura, con la cuenta de la persona que lo probó): la tubería completa (`fetch` → inspect → catalog → model → report → test) terminó con veredicto `PASS-WITH-PENDING` y 0 fallos; las fórmulas del modelo descargado coinciden en 178 de 180 medidas con las del PBIP local del mismo modelo (las 2 distintas se deben a desfase del PBIP local).
+    - **El PBIP generado desde el servicio abre en Power BI Desktop** (confirmado por una persona): el segmentador cambia valor y fórmula DAX de las métricas, y la página de inspección de registros funciona.
+    - **Solo con servicio simulado** (CI): resolución por nombre y por GUID, ambigüedad, operación de larga duración, denegado (403/404), guardia de solo lectura (escrituras, borrados, refresco, otros hosts y hosts parecidos), rutas fuera de la carpeta, token no escrito y TLS no desactivado.
+    - **Se sondea el permiso, no se deduce del rol.** La documentación de Microsoft dice que `getDefinition` exige lectura y escritura y que `INFO.VIEW.MEASURES()` solo da la fórmula con escritura. En la prueba, `getDefinition` funcionó mientras la consulta DAX devolvía las medidas **sin** fórmula; esa discrepancia **no se explicó**. Tampoco pudo consultarse el rol exacto (la lista de roles exige ser administrador).
+    - **Una denegación no prueba falta de rol.** En una prueba anterior, `getDefinition`, la consulta DAX y XMLA se denegaron a la vez, y la causa fue que se habían retirado los permisos del área ese mismo día. Un 403/404 solo dice «con esta cuenta, ahora, no».
+    - **No verificado**: el uso con una cuenta que solo tenga lectura (modo `no-formulas`), el comportamiento con cuentas invitadas de otros tenants distintos del probado y con modelos de mucho tamaño (el tiempo máximo de espera de la operación es 180 s).
+    - **Entorno**: detrás de un proxy corporativo que inspecciona TLS hizo falta `--ca-bundle`. Sin él, la conexión falla con `CERTIFICATE_VERIFY_FAILED`; la verificación nunca se desactiva.
+    - **No se genera el informe «solo nombres y valores»** (modo B, compuesto sobre el modelo publicado). Se probó a mano con un modelo base compuesto creado en Desktop y funcionó (valor y nombre cambian al elegir una métrica), pero **generarlo desde cero no está implementado ni verificado**.
 
 ## Dependencias de versión
 Power BI Desktop 2.161.x (Store) · `@microsoft/powerbi-report-authoring-cli` 0.5.0 (Public preview) · `@microsoft/powerbi-desktop-bridge-cli` 1.1.0 ·
