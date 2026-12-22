@@ -321,8 +321,7 @@ def main() -> int:
             nameof = next(i["nameof"] for i in cat["selector"]["items"] if i["measureId"] == m["id"])
             lit = nameof.replace("'", "''")
             q = (f"DEFINE\n  MEASURE '{names['host']}'[__nombre] = {defs['Nombre Métrica Seleccionada']}\n"
-                 f"  MEASURE '{names['host']}'[__dax] = VAR _Nombre = [__nombre] RETURN IF( NOT ISBLANK( _Nombre ), "
-                 f"MAXX( FILTER( INFO.VIEW.MEASURES(), [Name] = _Nombre ), [Expression] ) )\n"
+                 f"  MEASURE '{names['host']}'[__dax] = {defs['DAX Métrica Seleccionada']}\n"
                  f"EVALUATE CALCULATETABLE( ROW(\"n\", [__nombre], \"d\", [__dax]), '{sel_t}'[{sel_t} Campos] = \"{nameof.replace(chr(34), chr(34)*2)}\" )")
             q = q.replace("[Nombre Métrica Seleccionada]", "[__nombre]")
             r = dax(srv, db, q, 1)

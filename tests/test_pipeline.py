@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from pbv import common, dax, depgraph, tmdl  # noqa: E402
 import audit_publish as ap  # noqa: E402
 import build_validation_model as bvm  # noqa: E402
+LF, CRLF, TAB = chr(10), chr(13) + chr(10), chr(9)
 
 SYN = os.path.join(ROOT, "examples", "synthetic-model", "Synthetic.SemanticModel")
 
@@ -190,6 +191,40 @@ class TestPublishAudit(unittest.TestCase):
                             os.path.join(ROOT, "no-such-denylist.txt"), "--export", dest], capture_output=True, cwd=ROOT)
         self.assertEqual(p.returncode, 1)
         self.assertFalse(os.path.exists(dest))
+
+
+class TestStoredFormulaFallback(unittest.TestCase):
+    """The service returned INFO.VIEW.MEASURES() without [Expression]: the formula text read at generation time is kept as a fallback."""
+
+    def catalog(self):
+        ms = [{"id": "m1", "name": "A", "table": "T", "expression": "//nota" + LF + "SUM( T[x] )"},
+              {"id": "m2", "name": 'Con "comillas"', "table": "T", "expression": "CALCULATE(" + LF + TAB + "[A]," + LF + TAB + 'T[y] = "z"' + LF + ")"},
+              {"id": "m3", "name": "Sin texto", "table": "T", "expression": "  "}]
+        items = [{"order": i, "measureId": m["id"], "label": m["name"], "nameof": "'T'[" + m["name"] + "]"} for i, m in enumerate(ms)]
+        names = {"selector": "Métricas", "metricFields": "Campos Métrica", "modelFields": "Campos Modelo", "dictionary": "Diccionario", "host": "Validación"}
+        return {"config": {"tableNames": names}, "measures": ms, "selector": {"items": items}, "metricFields": {"rows": []}, "modelFields": {"rows": []}}
+
+    def test_one_branch_per_metric_with_text(self):
+        got = bvm.stored_formulas(self.catalog())
+        self.assertEqual([n for n, _ in got], ["A", 'Con "comillas"'])  # empty text is skipped, order is the selector's
+
+    def test_multiline_text_is_rebuilt_not_embedded(self):
+        s = bvm.dq_multiline("a" + LF + TAB + 'b "c"' + CRLF)
+        self.assertEqual(s, '"a" & UNICHAR(10) & UNICHAR(9) & "b ""c""" & UNICHAR(10)')
+        self.assertEqual(bvm.dq_multiline(""), '""')
+
+    def test_measure_keeps_live_formula_first_and_falls_back(self):
+        files = bvm.build_tables(self.catalog(), {"tables": []})
+        host = files["Validación"]
+        self.assertIn("INFO.VIEW.MEASURES()", host)
+        self.assertIn('IF( NOT ISBLANK( _Vivo ) && _Vivo <> "", _Vivo, _Guardado )', host)
+        self.assertIn('"Con ""comillas""", "// [copia guardada', host)
+        self.assertIn("UNICHAR(10)", host)
+        # no raw line break or tab may remain inside a string literal of the stored copy
+        for line in host.split(LF):
+            if "SWITCH" in line or line.strip().startswith('"'):
+                self.assertNotIn(TAB + '"', line.strip())
+        self.assertIn(bvm.STORED_COPY_NOTE, host)
 
 
 class TestToolingAvailability(unittest.TestCase):

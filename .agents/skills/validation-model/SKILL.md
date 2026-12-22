@@ -30,4 +30,4 @@ devuelven BLANK si hay varias métricas seleccionadas.
   (incluidos nombres de servidor): no publicar**.
 - IDs/lineageTags deterministas (reejecución idempotente). Solo se borra una salida con marcador `.pbv-generated`.
 - Límite: modelos remotos (`byConnection`) no se soportan; se necesita el TMDL del modelo.
-- Dependencia: `INFO.VIEW.MEASURES()` (verificada en Desktop; en servicio/RLS **[P]**).
+- Dependencia: `INFO.VIEW.MEASURES()` (verificada en Desktop; **en el servicio la fórmula llegó vacía**, por eso la medida «DAX Métrica Seleccionada» recurre a una copia guardada del catálogo, rotulada como tal; RLS **[P]**).

@@ -47,7 +47,7 @@ python scripts\\run_pipeline.py --workspace "<nombre-del-area>" --model "<nombre
 
 Códigos de salida: `0` correcto, `2` bloqueado, `4` sin fórmulas.
 
-> **Nota sobre los permisos.** La documentación de Microsoft indica que `getDefinition` exige lectura y escritura sobre el modelo, y que `INFO.VIEW.MEASURES()` solo muestra la fórmula con permiso de escritura. En las pruebas, `getDefinition` funcionó con un usuario cuyo rol exacto no pudo consultarse, mientras que la consulta DAX devolvía las medidas sin la columna de fórmula. Por eso la herramienta **prueba** el acceso en lugar de deducirlo del rol.
+> **Nota sobre los permisos.** La documentación de Microsoft indica que `getDefinition` exige lectura y escritura sobre el modelo, y que `INFO.VIEW.MEASURES()` solo muestra la fórmula con permiso de escritura. En las pruebas, `getDefinition` funcionó con un usuario cuyo rol exacto no pudo consultarse, mientras que la consulta DAX devolvía las medidas sin la columna de fórmula. Por eso la herramienta **prueba** el acceso en lugar de deducirlo del rol. En el servicio, además, la fórmula llegó vacía incluso con la cuenta propietaria; desde la v0.3.3 el informe guarda una copia de la fórmula como respaldo (ver `limitations.md`, límite 16).
 
 ## Después de generar (pasos manuales — ver `limitations.md`)
 > Si no tienes permisos en el origen de datos, la actualización quedará «evaluando» y los valores saldrán vacíos. Puedes validar igualmente que el selector cambia nombre y **fórmula DAX**.

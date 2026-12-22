@@ -5,7 +5,26 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-22
+
+The formula card showed nothing in the Power BI service. Found by publishing the synthetic report and opening it in reading view.
+
+### Fixed
+- **The DAX formula was blank in the Power BI service.** `INFO.VIEW.MEASURES()` returned no `[Expression]` there, even for the model's owner in "My workspace" (the cause is not explained; Microsoft documents it as requiring write permission). The measure `DAX Métrica Seleccionada` now uses the live formula first and, if it comes back empty, a **copy of the formula text read at generation time**, preceded by a DAX comment that says it is a stored copy. Line breaks and tabs are rebuilt with `UNICHAR` so the TMDL block cannot alter them.
+- The tester check `D4` now evaluates the **generated** measure instead of a hand-copied replica of it.
+
+### Verified
+- Synthetic model in Desktop: for all 8 metrics the stored copy and the live formula are identical to the catalog text. Scale (local only): 180 formulas of a production model (longest 2,131 characters) evaluate as one DAX query in under a second with identical text.
+- **«Filters» pane hidden in reading view** in the Power BI service (synthetic report published to "My workspace", opened without «Edit»): not shown on either page, full width, no filter button. In edit mode it does appear, as expected.
+- **Page navigator hover state** checked by a person in Desktop.
+
+- **Formula in the service after the fix**: the regenerated synthetic report, published to "My workspace" and opened in reading view, shows the formula for every metric, with the stored-copy comment on the first line.
+
+### Not verified yet
+- The formula in the service with other accounts, with RLS or with a production model.
+
 ### Documented
+- `docs/backlog.md`: decision to build the breakdown table with **option A** (a value derived per row; acceptance criterion: the rows are consistent with the total shown on the metric card) with its open points, and the **next scope** once the single-model tool is closed (supervising a whole workspace; requirements still to be defined).
 - `docs/releasing.md`: how to spot and fix CRLF line endings before committing, and how to correct a release after publishing it (new commit on `main`; move the tag only for documentation or tiny fixes).
 
 ## [0.3.2] - 2026-12-22
@@ -118,7 +137,8 @@ First public release: a proof of concept. Read `docs/limitations.md` before rely
 - Not tested with Codex or Claude Code; only one corporate assistant was used to load the skills.
 - Remote semantic models (live connection) and `model.bim` are not supported.
 
-[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.2.0...v0.3.0

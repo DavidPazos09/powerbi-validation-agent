@@ -20,7 +20,7 @@ import argparse
 import os
 import shutil
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pbv import __version__, common  # noqa: E402
@@ -32,6 +32,42 @@ T = "\t"
 def dq(s: str) -> str:
     """DAX string literal."""
     return '"' + s.replace('"', '""') + '"'
+
+
+CRLF, CR, LF, TAB = chr(13) + chr(10), chr(13), chr(10), chr(9)
+
+
+def dq_multiline(text: str) -> str:
+    """DAX expression that rebuilds ``text`` (lines joined with UNICHAR(10), tabs with UNICHAR(9)): the TMDL block that holds it
+    re-indents its lines, so a literal line break or tab inside a string would be altered."""
+    parts: List[str] = []
+    lines = text.replace(CRLF, LF).replace(CR, LF).split(LF)
+    for k, line in enumerate(lines):
+        if k:
+            parts.append("UNICHAR(10)")
+        for j, seg in enumerate(line.split(TAB)):
+            if j:
+                parts.append("UNICHAR(9)")
+            if seg:
+                parts.append(dq(seg))
+    return " & ".join(parts) if parts else '""'
+
+
+STORED_COPY_NOTE = "// [copia guardada al generar el informe; el modelo puede haber cambiado desde entonces]"
+
+
+def stored_formulas(catalog: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """(metric name, formula text) of every selectable metric, from the catalog (what the tool read from the model)."""
+    by_id = {m["id"]: m for m in catalog["measures"]}
+    out: List[Tuple[str, str]] = []
+    seen = set()
+    for i in catalog["selector"]["items"]:
+        m = by_id.get(i["measureId"])
+        if m is None or i["label"] in seen or not (m.get("expression") or "").strip():
+            continue
+        seen.add(i["label"])
+        out.append((i["label"], m["expression"]))
+    return out
 
 
 def nameof_col(table: str, col: str) -> str:
@@ -165,13 +201,27 @@ def build_tables(catalog: Dict[str, Any], manifest: Dict[str, Any]) -> Dict[str,
         "RETURN",
         "    IF( _Pos > 0, MID( _Campo, _Pos + 2, LEN( _Campo ) - _Pos - 2 ), BLANK() )",
     ]
+    # The live formula comes from INFO.VIEW.MEASURES(), which only returns [Expression] with write permission on the model: in the Power BI
+    # service it came back blank (verified with the model's owner), so the formula text read at generation time is kept as a fallback.
+    stored = stored_formulas(catalog)
     dax_expr = [
         "VAR _Nombre = [Nombre Métrica Seleccionada]",
-        "RETURN",
+        "VAR _Vivo =",
         "    IF(",
         "        NOT ISBLANK( _Nombre ),",
         "        MAXX( FILTER( INFO.VIEW.MEASURES(), [Name] = _Nombre ), [Expression] )",
         "    )",
+        "VAR _Guardado =",
+        "    IF(",
+        "        NOT ISBLANK( _Nombre ),",
+        "        SWITCH(",
+        "            _Nombre,",
+        *[f"            {dq(n)}, {dq(STORED_COPY_NOTE)} & UNICHAR(10) & {dq_multiline(f)}," for n, f in stored],
+        "            BLANK()",
+        "        )",
+        "    )",
+        "RETURN",
+        '    IF( NOT ISBLANK( _Vivo ) && _Vivo <> "", _Vivo, _Guardado )',
     ]
     L = [f"table {quote_name(host)}", f"{T}lineageTag: {common.stable_uuid('table', host)}", ""]
     L += measure_block("Nombre Métrica Seleccionada", name_expr, "Validación")
