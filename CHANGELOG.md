@@ -5,6 +5,28 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+Page size, pages hidden in view mode, automatic page capture and a keyboard-order fix. Template 0.3.0.
+
+### Fixed
+- **Keyboard (Tab) order was reversed in the Power BI service.** `tabOrder` was written equal to the layer (`z`); a person pressing Tab in the service saw it start on the bottom note and end on the header. `tabOrder` is now decoupled from `z` and runs from the highest value down in reading order (header, navigator, slicer, cards, tables, notices); `z` (stacking) is unchanged. **The fix is deduced from that observation and is not verified in the service yet.**
+
+### Added
+- **`--page-size WxH`** (in `run_pipeline.py` and `build_report.py`): the report can be generated at another page size with the layout's proportions, e.g. `1920x1080`. Positions, fonts, margins, shadows and column widths are scaled together (`Design(tokens, scale)`), so the look is the same; with no option nothing changes (1280×720). Sizes with another aspect ratio, or outside 640-3840 px wide, are refused. The layout declares its base page (`page` in `layout.json`) and its template version is now 0.3.0.
+- **`scripts/capture_pages.py`**: reloads the generated `.pbip` in the Power BI Desktop that has it open, captures every page and crops each picture to the report canvas. Standard library only (PNG decoded and re-encoded with `zlib`). It refuses to act unless Desktop has exactly that file open. A visual aid, not a test.
+- **Pages hidden in view mode**: the record-inspection page is `HiddenInViewMode` (it no longer appears in the reader's page list) and the header navigator has `showHiddenPages` on, so its button still works. The first page stays visible on purpose. **Not verified in the service yet.**
+
+### Verified
+- **Pages hidden in view mode and navigation** in the Power BI service (synthetic report at 1920×1080 published to "My workspace", reading view): the page buttons and the navigation work, and the report looks right at that size (confirmed by a person).
+- **Screen reader (Windows Narrator, with Tab)** works and **Windows high contrast** keeps the text legible, both in the service (confirmed by a person).
+- The synthetic model at **1920×1080** in Power BI Desktop: both pages look the same as at 1280×720 and open without an error dialog (pictures taken with `capture_pages.py`).
+
+### Tests
+- Tab order: descending in reading order for any number of visuals, no repeated position, and the layout lists the header first and the notices last.
+- Scale 1 writes exactly what it always wrote; a 1.5 scale multiplies sizes together and the result still exists in the official catalog; bad scales and page sizes are refused; every layout coordinate scales to a whole pixel at 1.5×; only the landing page stays in the tab list.
+- PNG decoding on every filter type (Sub, Up, Average, Paeth), 8-bit RGB and RGBA; crop to the canvas found by the header-band colour; the CLI answer is read wherever its envelope puts the captures.
+
 ## [0.3.3] - 2026-12-22
 
 The formula card showed nothing in the Power BI service. Found by publishing the synthetic report and opening it in reading view.
@@ -137,7 +159,8 @@ First public release: a proof of concept. Read `docs/limitations.md` before rely
 - Not tested with Codex or Claude Code; only one corporate assistant was used to load the skills.
 - Remote semantic models (live connection) and `model.bim` are not supported.
 
-[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...v0.3.1

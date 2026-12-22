@@ -128,9 +128,30 @@ def build_shape(ds: Design, name, pos, z, sv, role, text, alt) -> Dict[str, Any]
     return v
 
 
-def build_nav(ds: Design, name, pos, z, sv, alt, pages) -> Dict[str, Any]:
+def reading_tab_order(z: int, n_visuals: int) -> int:
+    """Keyboard order of a visual from its layer (``z``). The layout lists the visuals in reading order and ``z`` grows with that order, but the
+    Power BI service walks ``tabOrder`` from the HIGHEST value down (seen by a person with ``tabOrder == z``: Tab started on the last visual and
+    ended on the header), so the first visual gets the highest value. ``z`` itself stays untouched: it is the stacking order (the header band
+    must stay behind its title)."""
+    return (n_visuals + 3) * 1000 - z
+
+
+def parse_page_size(text, base_w, base_h):
+    """'1920x1080' -> (1920, 1080). Only sizes with the layout's aspect ratio are accepted: the layout is scaled, not reflowed."""
+    if not text:
+        return base_w, base_h
+    try:
+        w, h = (int(x) for x in text.lower().split("x"))
+    except ValueError:
+        raise SystemExit("--page-size must look like 1920x1080")
+    if w < 640 or h < 360 or w > 3840 or abs(w * base_h - h * base_w) > 1:
+        raise SystemExit(f"--page-size {text}: width 640-3840 px and the same aspect ratio as the layout ({base_w}x{base_h})")
+    return w, h
+
+
+def build_nav(ds: Design, name, pos, z, sv, alt, pages, show_hidden=False) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
-    v["visual"] = {"visualType": "pageNavigator", "objects": ds.navigator(pages), "visualContainerObjects": ds.bare(alt or "Navegación"),
+    v["visual"] = {"visualType": "pageNavigator", "objects": ds.navigator(pages, show_hidden), "visualContainerObjects": ds.bare(alt or "Navegación"),
                    "drillFilterOtherVisuals": True}
     return v
 
@@ -186,12 +207,19 @@ def main() -> int:
     ap.add_argument("--model-manifest", required=True, help="validation-model-manifest.json written by skill 3")
     ap.add_argument("--layout", default=LAYOUT)
     ap.add_argument("--initial-metric", help="name of the metric selected when the report opens")
+    ap.add_argument("--page-size", help="page size in px as WxH (default: the layout's own size, 1280x720). Must keep the layout's aspect ratio: positions, fonts and margins are scaled together, e.g. 1920x1080 = 1.5x")
     args = ap.parse_args()
 
     cat = common.read_json(args.catalog)
     vm = common.read_json(args.model_manifest)
     layout = common.read_json(args.layout)
-    ds = Design(layout["design"])
+    base_w, base_h = layout["page"]["width"], layout["page"]["height"]
+    page_w, page_h = parse_page_size(args.page_size, base_w, base_h)
+    k = page_w / base_w
+    ds = Design(layout["design"], k)
+
+    def scale_px(v):  # layout coordinates are written for the base page; a larger page scales them with the design
+        return int(round(v * k))
     root = vm["project"]["root"]
     base = vm["project"]["baseName"]
     names = cat["config"]["tableNames"]
@@ -243,18 +271,20 @@ def main() -> int:
         pdir = os.path.join(pages_dir, pid)
         common.write_json(os.path.join(pdir, "page.json"), {
             "$schema": PAGE_SCHEMA, "name": pid, "displayName": pg["displayName"], "displayOption": "FitToPage",
-            "height": 720, "width": 1280, "objects": ds.page()})
+            "height": page_h, "width": page_w, "objects": ds.page(),
+            **({"visibility": "HiddenInViewMode"} if pg.get("hiddenInViewMode") else {})})
         z = 1000
         for spec in pg["visuals"]:
             z += 1000
             vid = common.stable_hex(20, "visual", base, pg["id"], spec["id"])
-            pos = spec["pos"]
+            pos = {kk: scale_px(vv) for kk, vv in spec["pos"].items()}
             t = spec["type"]
             where = f"{pg['id']}/{spec['id']}"
             if t in ("band", "heading", "subheading", "note"):
                 v = build_shape(ds, vid, pos, z, sv, t, spec.get("text"), spec.get("name"))
             elif t == "pageNav":
-                v = build_nav(ds, vid, pos, z, sv, spec.get("name"), len(layout["pages"]))
+                v = build_nav(ds, vid, pos, z, sv, spec.get("name"), len(layout["pages"]),
+                             any(p_.get("hiddenInViewMode") for p_ in layout["pages"]))
             elif t == "metricSlicer":
                 v = build_slicer(ds, vid, pos, z, sv, SEL, SEL, f"{SEL} Campos", pick["nameof"], pick["label"], True, spec["title"])
                 ref("column", SEL, SEL, where); ref("column", SEL, f"{SEL} Campos", where)
@@ -299,6 +329,7 @@ def main() -> int:
                 ref("column", FM, "Campo", where)
             else:
                 raise SystemExit(f"unknown visual type in layout: {t}")
+            v["position"]["tabOrder"] = reading_tab_order(z, len(pg["visuals"]))
             common.write_json(os.path.join(pdir, "visuals", vid, "visual.json"), v)
 
     common.write_json(os.path.join(pages_dir, "pages.json"), {
@@ -316,7 +347,8 @@ def main() -> int:
         "tool": {"name": "powerbi-validation-agent", "version": __version__, "skill": "validation-report"},
         "generatedAt": common.utc_now(),
         "template": {"name": layout["name"], "version": layout["version"], "visualContainerSchema": sv},
-        "design": {"name": layout["design"].get("name"), "theme": theme_name},
+        "design": {"name": layout["design"].get("name"), "theme": theme_name, "pageSize": [page_w, page_h],
+                   "hiddenPages": [pg["id"] for pg in layout["pages"] if pg.get("hiddenInViewMode")]},
         "scaffold": {"cli": "powerbi-report-author scaffold --offline", "reportSchema": "as pinned by the installed CLI"},
         "project": {"pbip": os.path.join(root, f"{base}.pbip"), "reportDir": report_dir},
         "pages": [{"id": pid, "displayName": pg["displayName"], "visuals": len(pg["visuals"])} for pid, pg in zip(page_ids, layout["pages"])],

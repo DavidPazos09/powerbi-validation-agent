@@ -1,6 +1,6 @@
 {
   "name": "validation-report-generic",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Generic layout and design of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page on an 8 px grid: 64 px header, 16 px margins, cards from y=80 to y=640 (KPI row 120 px, formula 192 px, breakdown 168 px, breakdown notice 40 px), note strip at y=656.",
   "visualContainerSchemaVersion": "2.15.0",
   "design": {
@@ -43,6 +43,10 @@
       "bad": "#D64545"
     },
     "radius": 8
+  },
+  "page": {
+    "width": 1280,
+    "height": 720
   },
   "pages": [
     {
@@ -176,6 +180,7 @@
     {
       "id": "records",
       "displayName": "Inspección de registros",
+      "hiddenInViewMode": true,
       "visuals": [
         {
           "id": "band",

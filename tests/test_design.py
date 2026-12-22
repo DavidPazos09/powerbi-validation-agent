@@ -127,7 +127,8 @@ class TestDesignObjects(unittest.TestCase):
             for v in pg["visuals"]:
                 self.assertIn(v["type"], known, f"{pg['id']}/{v['id']}")
                 p = v["pos"]
-                self.assertTrue(0 <= p["x"] and p["x"] + p["w"] <= 1280 and 0 <= p["y"] and p["y"] + p["h"] <= 720, f"{pg['id']}/{v['id']} leaves the 1280x720 canvas")
+                self.assertTrue(0 <= p["x"] and p["x"] + p["w"] <= layout["page"]["width"] and 0 <= p["y"] and p["y"] + p["h"] <= layout["page"]["height"],
+                                f"{pg['id']}/{v['id']} leaves the page")
                 self.assertTrue(all(p[k] % 8 == 0 for k in ("x", "y", "w", "h")) or v["id"] in ("heading", "subheading", "nav"),
                                 f"{pg['id']}/{v['id']} is off the 8 px grid")
 
@@ -170,6 +171,87 @@ class TestDesignObjects(unittest.TestCase):
         # the DAX card above must not touch the breakdown card
         dax = vs["dax-table"]["pos"]
         self.assertLessEqual(dax["y"] + dax["h"], table["y"])
+
+
+class TestPageSizeAndHiddenPages(unittest.TestCase):
+    def setUp(self):
+        with open(LAYOUT, encoding="utf-8") as fh:
+            self.layout = json.load(fh)
+        self.tk = self.layout["design"]
+
+    def test_scale_one_writes_what_it_always_wrote(self):
+        one, plain = d.Design(self.tk, 1.0), d.Design(self.tk)
+        for build in (lambda x: x.surface("t"), lambda x: x.card("value"), lambda x: x.table(), lambda x: x.shape("note", "x"), lambda x: x.navigator(2)):
+            self.assertEqual(build(one), build(plain))
+        self.assertEqual(one.radius, 8)
+        self.assertEqual(one.card("value")["value"][0]["properties"]["fontSize"], d.num(32))
+
+    def test_larger_page_scales_sizes_together(self):
+        big = d.Design(self.tk, 1.5)
+        self.assertEqual(big.radius, 12)
+        self.assertEqual(big.card("value")["value"][0]["properties"]["fontSize"], d.num(48))
+        self.assertEqual(big.table()["values"][0]["properties"]["fontSize"], d.num(15))
+        self.assertEqual(big.table()["columnHeaders"][0]["properties"]["defaultColumnWidth"], d.num(255))
+        self.assertEqual(big.shape("note", "x")["text"][1]["properties"]["fontSize"], d.num(13.5))
+        pad = big.surface("t")["padding"][0]["properties"]
+        self.assertEqual((pad["top"], pad["left"]), (d.num(9), d.num(18)))
+        self.assertEqual(big.surface("t")["dropShadow"][0]["properties"]["shadowBlur"], d.num(12))
+
+    def test_scale_must_be_sane(self):
+        for bad in (0, -1, 0.1, 9, "2", None):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                d.Design(self.tk, bad)
+
+    def test_page_size_keeps_the_aspect_ratio(self):
+        self.assertEqual(br.parse_page_size(None, 1280, 720), (1280, 720))
+        self.assertEqual(br.parse_page_size("1920x1080", 1280, 720), (1920, 1080))
+        self.assertEqual(br.parse_page_size("1600X900", 1280, 720), (1600, 900))
+        for bad in ("1920x1200", "1024x768", "abc", "1920", "320x180", "7680x4320", "1920x1080x2"):
+            with self.assertRaises(SystemExit, msg=bad):
+                br.parse_page_size(bad, 1280, 720)
+
+    def test_layout_declares_its_base_page_and_scales_to_whole_pixels(self):
+        self.assertEqual((self.layout["page"]["width"], self.layout["page"]["height"]), (1280, 720))
+        for pg in self.layout["pages"]:
+            for v in pg["visuals"]:
+                for key, val in v["pos"].items():
+                    self.assertEqual(val * 1.5, int(val * 1.5), f"{pg['id']}/{v['id']}/{key} would not scale to a whole pixel at 1.5x")
+
+    def test_only_the_landing_page_stays_in_the_tab_list(self):
+        flags = [bool(p.get("hiddenInViewMode")) for p in self.layout["pages"]]
+        self.assertFalse(flags[0], "the first page must stay visible (a report with no visible page is not verified)")
+        self.assertTrue(any(flags[1:]))
+
+    def test_navigator_lists_hidden_pages_only_when_asked(self):
+        ds = d.Design(self.tk)
+        self.assertNotIn("pages", ds.navigator(2))
+        self.assertEqual(ds.navigator(2, True)["pages"][0]["properties"]["showHiddenPages"], d.boolean(True))
+
+
+class TestTabOrder(unittest.TestCase):
+    """The service walks tabOrder from the highest value down: the first visual in reading order must get the highest one."""
+
+    def test_reading_order_gets_descending_tab_order_and_keeps_the_layers(self):
+        for n in (1, 5, 11, 40):
+            zs = [(i + 2) * 1000 for i in range(n)]  # what build_report assigns, in the layout's reading order
+            tabs = [br.reading_tab_order(z, n) for z in zs]
+            self.assertEqual(tabs, sorted(tabs, reverse=True), n)
+            self.assertEqual(len(set(tabs)), n, "two visuals must not share a tab position")
+            self.assertEqual(min(tabs), 2000)
+            self.assertEqual(max(tabs), (n + 1) * 1000)
+            self.assertTrue(all(t > 0 for t in tabs))
+
+    def test_layout_lists_header_first_and_notes_last(self):
+        with open(LAYOUT, encoding="utf-8") as fh:
+            layout = json.load(fh)
+        for pg in layout["pages"]:
+            ids = [v["id"] for v in pg["visuals"]]
+            self.assertEqual(ids[0], "band", pg["id"])
+            self.assertEqual(ids[-1], "note", pg["id"])
+            self.assertLess(ids.index("heading"), ids.index("nav"))
+            self.assertLess(ids.index("nav"), min(i for i, x in enumerate(ids) if x.endswith(("slicer", "card", "table"))), "navigator before the content")
+        first = [v["id"] for v in layout["pages"][0]["visuals"]]
+        self.assertLess(first.index("fields-table"), first.index("breakdown-note"))  # the notice follows the table it explains
 
 
 class TestRecordPageInitialState(unittest.TestCase):
@@ -245,6 +327,10 @@ class TestAgainstTheOfficialCatalog(unittest.TestCase):
         self.check("tableEx", ds.table(columns="grow", big=True), "table/big")
         self.check("slicer", ds.slicer(), "slicer")
         self.check("pageNavigator", ds.navigator(2), "navigator")
+        self.check("pageNavigator", ds.navigator(2, True), "navigator/hidden pages")
+        big = d.Design(tokens(), 1.5)
+        self.check("tableEx", big.table(columns="fixed"), "table/1.5x")
+        self.check("cardVisual", big.card("value"), "card/1.5x")
         for role in ("band", "heading", "subheading", "note"):
             self.check("shape", ds.shape(role, "x"), f"shape/{role}")
         # shared container objects are described through any visual type

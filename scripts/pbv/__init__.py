@@ -1,4 +1,4 @@
 """Power BI Validation Agent - shared library (standard library only)."""
 
-__version__ = "0.3.3"
-TEMPLATE_VERSION = "0.2.1"  # design overhaul of the report template (see CHANGELOG)
+__version__ = "0.4.0"
+TEMPLATE_VERSION = "0.3.0"  # design overhaul of the report template (see CHANGELOG)

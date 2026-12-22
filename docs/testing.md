@@ -31,6 +31,12 @@ Produced per run in `validation-report.md` / `validation-results.json`. Each che
 - **M2** the selector changes value, name, formula and field breakdown;
 - **M3** the layout looks right.
 
+`scripts/capture_pages.py` helps with M3: with the generated `.pbip` open in Power BI Desktop it reloads the file, captures every page and crops each picture to the report canvas (standard library only; Desktop must have exactly that file open, and nothing is opened, saved or published):
+```powershell
+python scripts/capture_pages.py --pbip C:/Users/<user>/pbv-poc/synth/Synthetic-Validacion.pbip --out C:/Users/<user>/pbv-poc/shots --names validation-page,records-page
+```
+It is a visual aid, **not a pass/fail test**: a person looks at the pictures. Pictures of a report built on a real model show its data; only the synthetic model's pictures may go to the repository.
+
 This is not optional: "valid TMDL" does **not** mean "opens in Desktop". A model that Microsoft's parser accepted was rejected by Desktop's engine
 during development (`PFE_TM_RELATIONSHIP_END_COLUMN_INVALID`); see `docs/limitations.md`.
 

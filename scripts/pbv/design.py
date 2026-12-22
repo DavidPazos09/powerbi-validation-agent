@@ -73,14 +73,23 @@ def validate_tokens(tokens: Dict[str, Any]) -> List[str]:
 
 
 class Design:
-    def __init__(self, tokens: Dict[str, Any]):
+    def __init__(self, tokens: Dict[str, Any], scale: float = 1.0):
+        if not (isinstance(scale, (int, float)) and 0.25 <= scale <= 4):
+            raise ValueError("scale must be a number between 0.25 and 4")
+        self.scale = float(scale)
         problems = validate_tokens(tokens)
         if problems:
             raise ValueError("invalid design tokens: " + "; ".join(problems))
         self.tokens = tokens
         self.c = tokens["colors"]
         self.f = tokens["fonts"]
-        self.radius = tokens.get("radius", 8)
+        self.radius = self.s(tokens.get("radius", 8))
+
+    def s(self, n: float):
+        """Scale a design size (px / pt) with the page: the tokens are written for a 1280-px-wide page; a larger page keeps the same
+        proportions. Whole numbers stay integers so a scale of 1 writes exactly what it always wrote."""
+        v = n * self.scale
+        return int(v) if float(v).is_integer() else round(v, 1)
 
     # ------------------------------------------------------------------------------------ container (all visuals)
     @staticmethod
@@ -88,20 +97,20 @@ class Design:
         """Accessible description read by screen readers (container object ``general.altText``)."""
         return {"general": [{"properties": {"altText": string(text)}}]}
 
-    def surface(self, title: Optional[str] = None, pad=(6, 12, 10, 12), alt: Optional[str] = None) -> Dict[str, Any]:
+    def surface(self, title: Optional[str] = None, pad=None, alt: Optional[str] = None) -> Dict[str, Any]:
         """White rounded card with a hairline border, a soft shadow and a small muted title. ``alt`` (default: the title) is its alt text."""
-        top, right, bottom, left = pad
+        top, right, bottom, left = (self.s(x) for x in (pad or (6, 12, 10, 12)))
         vco: Dict[str, Any] = {
             "background": [{"properties": {"show": boolean(True), "color": color(self.c["surface"]), "transparency": num(0)}}],
-            "border": [{"properties": {"show": boolean(True), "color": color(self.c["line"]), "radius": num(self.radius), "width": num(1)}}],
+            "border": [{"properties": {"show": boolean(True), "color": color(self.c["line"]), "radius": num(self.radius), "width": num(self.s(1))}}],
             "dropShadow": [{"properties": {"show": boolean(True), "preset": string("Custom"), "position": string("Outer"),
-                                           "color": color(self.c["ink"]), "transparency": num(90), "shadowBlur": num(8),
-                                           "shadowDistance": num(2), "angle": num(90), "shadowSpread": num(0)}}],
+                                           "color": color(self.c["ink"]), "transparency": num(90), "shadowBlur": num(self.s(8)),
+                                           "shadowDistance": num(self.s(2)), "angle": num(90), "shadowSpread": num(0)}}],
             "padding": [{"properties": {"top": num(top), "right": num(right), "bottom": num(bottom), "left": num(left)}}],
         }
         if title:
             vco["title"] = [{"properties": {"show": boolean(True), "text": string(title), "heading": string("Normal"),
-                                            "fontColor": color(self.c["muted"]), "fontSize": num(10), "bold": boolean(True),
+                                            "fontColor": color(self.c["muted"]), "fontSize": num(self.s(10)), "bold": boolean(True),
                                             "fontFamily": string(self.f["body"]), "alignment": string("left")}}]
         if alt or title:
             vco.update(self.alt_text(alt or title))
@@ -115,7 +124,7 @@ class Design:
     def card(self, kind: str) -> Dict[str, Any]:
         """kind='value' -> big number with an accent bar; kind='text' -> wrapped semibold text."""
         big = kind == "value"
-        value = {"show": boolean(True), "fontFamily": string(self.f["heading"]), "fontSize": num(32 if big else 14),
+        value = {"show": boolean(True), "fontFamily": string(self.f["heading"]), "fontSize": num(self.s(32 if big else 14)),
                  "bold": boolean(False), "fontColor": color(self.c["primary"] if big else self.c["ink"]),
                  "horizontalAlignment": string("left"), "textWrap": boolean(not big), "showBlankAs": string("—")}
         o: Dict[str, Any] = {
@@ -126,7 +135,7 @@ class Design:
         }  # NB: card padding is a CONTAINER property (see surface()); the card's own objects have no padding
         if big:
             o["accentBar"] = [{"properties": {"show": boolean(True), "position": string("Left"), "color": color(self.c["accent"]),
-                                              "width": num(4)}, "selector": {"id": "default"}}]
+                                              "width": num(self.s(4))}, "selector": {"id": "default"}}]
         return o
 
     # ------------------------------------------------------------------------------------ tables
@@ -134,22 +143,22 @@ class Design:
         """columns='grow' -> the (single) column fills the card; 'fixed' -> every column has the same width, which keeps the
         header-to-number gap small when the columns are chosen at run time by a field parameter (their types are unknown)."""
         body_font = self.f["mono"] if mono else self.f["body"]
-        headers = {"fontFamily": string(self.f["heading"]), "fontSize": num(10), "bold": boolean(False),
+        headers = {"fontFamily": string(self.f["heading"]), "fontSize": num(self.s(10)), "bold": boolean(False),
                    "fontColor": color(self.c["ink"]), "backColor": color(self.c["tableHeader"]),
                    "alignment": string("Left"), "wordWrap": boolean(False)}  # one line: a long metric name used as a header must not make the header row tall
         if columns == "grow":
             headers["columnAdjustment"] = string("growToFit")
         else:
-            headers.update({"columnAdjustment": string("fixedWidth"), "customColumnWidth": boolean(True), "defaultColumnWidth": num(column_width)})
+            headers.update({"columnAdjustment": string("fixedWidth"), "customColumnWidth": boolean(True), "defaultColumnWidth": num(self.s(column_width))})
         return {
             "columnHeaders": [{"properties": headers}],
-            "values": [{"properties": {"fontFamily": string(self.f["heading"] if big else body_font), "fontSize": num(12 if big else (11 if mono else 10)),
+            "values": [{"properties": {"fontFamily": string(self.f["heading"] if big else body_font), "fontSize": num(self.s(12 if big else (11 if mono else 10))),
                                        "fontColorPrimary": color(self.c["primary"] if big else self.c["ink"]), "fontColorSecondary": color(self.c["primary"] if big else self.c["ink"]),
                                        "backColorPrimary": color(self.c["tableAlt"] if mono else self.c["surface"]), "backColorSecondary": color(self.c["tableAlt"]),
                                        "wordWrap": boolean(wrap)}}],
             "grid": [{"properties": {"gridVertical": boolean(False), "gridHorizontal": boolean(True),
-                                     "gridHorizontalColor": color(self.c["grid"]), "gridHorizontalWeight": num(1),
-                                     "rowPadding": num(6 if mono else 4)}}],
+                                     "gridHorizontalColor": color(self.c["grid"]), "gridHorizontalWeight": num(self.s(1)),
+                                     "rowPadding": num(self.s(6 if mono else 4))}}],
         }
 
     # ------------------------------------------------------------------------------------ slicers
@@ -157,7 +166,7 @@ class Design:
         """The card title already names the slicer, so its own header is hidden."""
         return {
             "header": [{"properties": {"show": boolean(False)}}],
-            "items": [{"properties": {"fontFamily": string(self.f["body"]), "textSize": num(11), "fontColor": color(self.c["ink"])}}],
+            "items": [{"properties": {"fontFamily": string(self.f["body"]), "textSize": num(self.s(11)), "fontColor": color(self.c["ink"])}}],
         }
 
     # ------------------------------------------------------------------------------------ shapes with text
@@ -180,20 +189,20 @@ class Design:
         else:
             o["fill"] = [{"properties": {"show": boolean(False)}}]
         if spec["line"]:
-            o["outline"] = [{"properties": {"show": boolean(True), "lineColor": color(spec["line"]), "weight": num(1), "transparency": num(0)},
+            o["outline"] = [{"properties": {"show": boolean(True), "lineColor": color(spec["line"]), "weight": num(self.s(1)), "transparency": num(0)},
                              "selector": {"id": "default"}}]
         else:
             o["outline"] = [{"properties": {"show": boolean(False)}}]
         if text and "family" in spec:  # the plain 'band' role carries no text
             o["text"] = [{"properties": {"show": boolean(True)}},
-                         {"properties": {"text": string(text), "fontFamily": string(spec["family"]), "fontSize": num(spec["size"]),
+                         {"properties": {"text": string(text), "fontFamily": string(spec["family"]), "fontSize": num(self.s(spec["size"])),
                                          "fontColor": color(spec["ink"]), "horizontalAlignment": string("left"),
-                                         "verticalAlignment": string("middle"), "leftMargin": integer(spec["left"]),
-                                         "rightMargin": integer(spec["left"])}, "selector": {"id": "default"}}]
+                                         "verticalAlignment": string("middle"), "leftMargin": integer(self.s(spec["left"])),
+                                         "rightMargin": integer(self.s(spec["left"]))}, "selector": {"id": "default"}}]
         return o
 
     # ------------------------------------------------------------------------------------ page navigator (in the header band)
-    def navigator(self, pages: int = 2) -> Dict[str, Any]:
+    def navigator(self, pages: int = 2, show_hidden: bool = False) -> Dict[str, Any]:
         """Tab-like buttons on the dark header: translucent when idle, white when it is the current page.
         State selectors (default / hover / selected) are the ones the official catalog lists for pageNavigator."""
         c, f = self.c, self.f
@@ -202,16 +211,19 @@ class Design:
             return {"properties": {"show": boolean(True), "fillColor": color(rgb), "transparency": num(transparency)}, "selector": {"id": state}}
 
         def text(state: str, ink: str, family: str) -> Dict[str, Any]:
-            return {"properties": {"show": boolean(True), "fontFamily": string(family), "fontSize": num(10), "fontColor": color(ink),
+            return {"properties": {"show": boolean(True), "fontFamily": string(family), "fontSize": num(self.s(10)), "fontColor": color(ink),
                                    "horizontalAlignment": string("center"), "verticalAlignment": string("middle")}, "selector": {"id": state}}
 
-        return {
-            "layout": [{"properties": {"orientation": lit("0D"), "rowCount": integer(1), "columnCount": integer(max(1, pages)), "cellPadding": integer(6)}}],
+        o = {
+            "layout": [{"properties": {"orientation": lit("0D"), "rowCount": integer(1), "columnCount": integer(max(1, pages)), "cellPadding": integer(self.s(6))}}],
             "shape": [{"properties": {"tileShape": string("rectangleRounded"), "rectangleRoundedCurve": integer(self.radius)}}],
             "fill": [fill("default", "#FFFFFF", 88), fill("hover", "#FFFFFF", 72), fill("selected", c["surface"], 0)],
             "text": [text("default", c["onPrimaryMuted"], f["body"]), text("hover", c["onPrimary"], f["body"]), text("selected", c["primary"], f["heading"])],
             "outline": [{"properties": {"show": boolean(False)}}],
         }
+        if show_hidden:  # pages hidden from the report's tab list still get a button
+            o["pages"] = [{"properties": {"showHiddenPages": boolean(True)}}]
+        return o
 
     # ------------------------------------------------------------------------------------ page / report / theme
     def page(self) -> Dict[str, Any]:
@@ -236,10 +248,10 @@ class Design:
             "neutral": self.tokens.get("status", {}).get("neutral", "#E5A823"),
             "bad": self.tokens.get("status", {}).get("bad", "#D64545"),
             "textClasses": {
-                "callout": {"fontSize": 28, "fontFace": f["heading"], "color": c["primary"]},
-                "title": {"fontSize": 12, "fontFace": f["heading"], "color": c["ink"]},
-                "header": {"fontSize": 11, "fontFace": f["heading"], "color": c["ink"]},
-                "label": {"fontSize": 10, "fontFace": f["body"], "color": c["muted"]},
+                "callout": {"fontSize": self.s(28), "fontFace": f["heading"], "color": c["primary"]},
+                "title": {"fontSize": self.s(12), "fontFace": f["heading"], "color": c["ink"]},
+                "header": {"fontSize": self.s(11), "fontFace": f["heading"], "color": c["ink"]},
+                "label": {"fontSize": self.s(10), "fontFace": f["body"], "color": c["muted"]},
             },
         }
 

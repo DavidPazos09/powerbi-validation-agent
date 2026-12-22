@@ -52,6 +52,7 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="NEW project folder (short path recommended on Windows)")
     ap.add_argument("--name", help="base name of the generated project")
     ap.add_argument("--initial-metric")
+    ap.add_argument("--page-size", help="page size WxH keeping the layout's aspect ratio (default 1280x720; e.g. 1920x1080)")
     ap.add_argument("--dax-server")
     ap.add_argument("--dax-database")
     ap.add_argument("--dax-target", choices=["source", "generated"], default="source")
@@ -126,6 +127,8 @@ def main() -> int:
         return p.returncode
     vmm = os.path.join(out, "validation-model-manifest.json")
     im = ["--initial-metric", args.initial_metric] if args.initial_metric else []
+    if args.page_size:
+        im += ["--page-size", args.page_size]
     p = run("4-report", "build_report.py", "--catalog", catalog, "--model-manifest", vmm, *im, log=log)
     if p.returncode:
         print(p.err or p.out, file=sys.stderr)
