@@ -1,7 +1,7 @@
 {
   "name": "validation-report-generic",
-  "version": "0.2.0",
-  "description": "Generic layout and design of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page on an 8 px grid: 64 px header, 16 px margins, cards from y=80 to y=640 (KPI row 120 px, formula 208 px, breakdown 200 px), note strip at y=656.",
+  "version": "0.2.1",
+  "description": "Generic layout and design of the metric validation tool (derived from the reference report; no corporate content, images or filters). Coordinates in a 1280x720 page on an 8 px grid: 64 px header, 16 px margins, cards from y=80 to y=640 (KPI row 120 px, formula 192 px, breakdown 168 px, breakdown notice 40 px), note strip at y=656.",
   "visualContainerSchemaVersion": "2.15.0",
   "design": {
     "name": "CalmSlate",
@@ -134,7 +134,7 @@
             "x": 352,
             "y": 216,
             "w": 912,
-            "h": 208
+            "h": 192
           }
         },
         {
@@ -143,9 +143,21 @@
           "title": "Métrica desglosada por los campos que participan en su cálculo",
           "pos": {
             "x": 352,
-            "y": 440,
+            "y": 424,
             "w": 912,
-            "h": 200
+            "h": 168
+          }
+        },
+        {
+          "id": "breakdown-note",
+          "type": "note",
+          "name": "Aviso sobre el desglose",
+          "text": "Si el valor se repite igual en todas las filas, es porque la fórmula de la medida fija por su cuenta el filtro de alguno de estos campos (por ejemplo con CALCULATE): la tabla muestra la medida tal como la calcula el modelo, no un reparto de su total.",
+          "pos": {
+            "x": 352,
+            "y": 600,
+            "w": 912,
+            "h": 40
           }
         },
         {

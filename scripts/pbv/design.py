@@ -83,8 +83,13 @@ class Design:
         self.radius = tokens.get("radius", 8)
 
     # ------------------------------------------------------------------------------------ container (all visuals)
-    def surface(self, title: Optional[str] = None, pad=(6, 12, 10, 12)) -> Dict[str, Any]:
-        """White rounded card with a hairline border, a soft shadow and a small muted title."""
+    @staticmethod
+    def alt_text(text: str) -> Dict[str, Any]:
+        """Accessible description read by screen readers (container object ``general.altText``)."""
+        return {"general": [{"properties": {"altText": string(text)}}]}
+
+    def surface(self, title: Optional[str] = None, pad=(6, 12, 10, 12), alt: Optional[str] = None) -> Dict[str, Any]:
+        """White rounded card with a hairline border, a soft shadow and a small muted title. ``alt`` (default: the title) is its alt text."""
         top, right, bottom, left = pad
         vco: Dict[str, Any] = {
             "background": [{"properties": {"show": boolean(True), "color": color(self.c["surface"]), "transparency": num(0)}}],
@@ -98,11 +103,13 @@ class Design:
             vco["title"] = [{"properties": {"show": boolean(True), "text": string(title), "heading": string("Normal"),
                                             "fontColor": color(self.c["muted"]), "fontSize": num(10), "bold": boolean(True),
                                             "fontFamily": string(self.f["body"]), "alignment": string("left")}}]
+        if alt or title:
+            vco.update(self.alt_text(alt or title))
         return vco
 
     def bare(self, name: str) -> Dict[str, Any]:
         """Decorative shape: no title shown (the title text is only the accessible name)."""
-        return {"title": [{"properties": {"show": boolean(False), "text": string(name)}}]}
+        return {"title": [{"properties": {"show": boolean(False), "text": string(name)}}], **self.alt_text(name)}
 
     # ------------------------------------------------------------------------------------ KPI cards
     def card(self, kind: str) -> Dict[str, Any]:

@@ -150,6 +150,27 @@ class TestDesignObjects(unittest.TestCase):
         t = self.ds.bare("Cabecera")["title"][0]["properties"]
         self.assertEqual(t["show"], d.boolean(False))
 
+    def test_every_visual_has_alt_text(self):
+        # screen readers: cards/tables take their title, decorative shapes their name
+        self.assertEqual(self.ds.surface("Valor")["general"][0]["properties"]["altText"], d.string("Valor"))
+        self.assertEqual(self.ds.surface("Valor", alt="Otro")["general"][0]["properties"]["altText"], d.string("Otro"))
+        self.assertNotIn("general", self.ds.surface())  # nothing to say -> no empty alt text
+        self.assertEqual(self.ds.bare("Cabecera")["general"][0]["properties"]["altText"], d.string("Cabecera"))
+
+    def test_breakdown_notice_sits_under_the_breakdown_without_overlap(self):
+        with open(LAYOUT, encoding="utf-8") as fh:
+            layout = json.load(fh)
+        vs = {v["id"]: v for v in layout["pages"][0]["visuals"]}
+        table, note = vs["fields-table"]["pos"], vs["breakdown-note"]["pos"]
+        self.assertEqual(vs["breakdown-note"]["type"], "note")
+        self.assertGreaterEqual(note["y"], table["y"] + table["h"])  # below the table, never over it
+        self.assertEqual((note["x"], note["w"]), (table["x"], table["w"]))
+        self.assertLessEqual(note["y"] + note["h"], vs["metric-slicer"]["pos"]["y"] + vs["metric-slicer"]["pos"]["h"])
+        self.assertIn("CALCULATE", vs["breakdown-note"]["text"])
+        # the DAX card above must not touch the breakdown card
+        dax = vs["dax-table"]["pos"]
+        self.assertLessEqual(dax["y"] + dax["h"], table["y"])
+
 
 class TestRecordPageInitialState(unittest.TestCase):
     ROWS = [{"table": "A", "column": "c1", "label": "[A] c1"}, {"table": "A", "column": "c2", "label": "[A] c2"},

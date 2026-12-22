@@ -123,7 +123,7 @@ def build_table(ds: Design, name, pos, z, sv, projections, params, title, mono=F
 
 def build_shape(ds: Design, name, pos, z, sv, role, text, alt) -> Dict[str, Any]:
     v = base_visual(name, pos, z, sv)
-    v["visual"] = {"visualType": "shape", "objects": ds.shape(role, text), "visualContainerObjects": ds.bare(alt or text or role),
+    v["visual"] = {"visualType": "shape", "objects": ds.shape(role, text), "visualContainerObjects": ds.bare(text or alt or role),
                    "drillFilterOtherVisuals": True}
     return v
 

@@ -5,6 +5,27 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-22
+
+A notice under the breakdown table, alt text on every visual and a recorded accessibility check. Template 0.2.1.
+
+### Added
+- **Notice under the breakdown table** (template 0.2.1): an amber strip explains that, if the value repeats on every row, the formula sets its own filter on some of those fields (e.g. `CALCULATE`), so the table shows the measure as the model computes it, not a split of its total. It is a fixed text for every metric. To make room, the formula card is 192 px high (was 208) and the breakdown 168 px (was 200).
+- **Alt text** on every visual (`general.altText`): the card/table title, or the name of the decorative shape.
+
+### Changed
+- The screenshots in `docs/img/` were retaken from the synthetic model with the template 0.2.1 (the notice under the breakdown is now visible); cropped to the report canvas.
+
+### Documented
+- Colour contrast measured (WCAG): every text pair passes; the only pair below the threshold is the card border over the canvas (1.14 against 3), decorative and left as is.
+- «Filters» pane in reading view and the page navigator's hover state cannot be verified with the available tools; evidence and reason are in `docs/limitations.md`.
+
+### Tests
+- Alt text on surfaces and decorative shapes; the notice sits below the breakdown, aligned with it and inside the slicer's height, and the formula card does not touch the breakdown.
+
+### Verified
+- The field-parameter `index` fix was also confirmed on a real published model with a two-field initial metric: the report regenerated with the fixed version opens in Power BI Desktop without the error dialog (confirmed by a person).
+
 ## [0.3.1] - 2026-12-22
 
 Polish of the visual overhaul: long metric names and a richer starting point for the record-inspection page.
@@ -94,7 +115,8 @@ First public release: a proof of concept. Read `docs/limitations.md` before rely
 - Not tested with Codex or Claude Code; only one corporate assistant was used to load the skills.
 - Remote semantic models (live connection) and `model.bim` are not supported.
 
-[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/DavidPazos09/powerbi-validation-agent/compare/v0.1.0...v0.2.0
