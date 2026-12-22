@@ -5,6 +5,9 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+### Documented
+- `docs/releasing.md`: how to spot and fix CRLF line endings before committing, and how to correct a release after publishing it (new commit on `main`; move the tag only for documentation or tiny fixes).
+
 ## [0.3.2] - 2026-12-22
 
 A notice under the breakdown table, alt text on every visual and a recorded accessibility check. Template 0.2.1.

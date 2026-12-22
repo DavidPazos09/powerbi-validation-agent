@@ -29,6 +29,8 @@ The single source of truth for the version is `scripts/pbv/__init__.py` (`__vers
    python scripts/audit_publish.py --denylist work/denylist.txt --export <new-empty-folder>
    ```
    Copy the result over your clone of the repository, `git add -A`, review `git status`.
+   > **Line endings.** Some editing tools leave CRLF in files the repository keeps as LF, which turns a small change into a whole-file diff. Before committing, look at `git diff --cached --stat`: if a file shows hundreds of changed lines for a few edited ones, normalise it to LF (in both the working project and the clone) and stage again. `git add --renormalize .` is not enough if the files are already tracked with the wrong endings.
+
 5. **Commit, tag, push**
    ```powershell
    git commit -m "Release vX.Y.Z"
@@ -40,6 +42,14 @@ The single source of truth for the version is `scripts/pbv/__init__.py` (`__vers
    gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <file-with-the-changelog-entry>
    ```
 7. **Check the CI** of the tagged commit is green, and that a fresh clone passes the tests.
+
+## Fixing a release after publishing it
+If something small is wrong after the release (for example, a stale line in the README), do not rewrite history:
+1. Make the fix as a **new commit on `main`** and push it.
+2. Only if the release must contain the fix, move the tag to that commit (`git tag -fa vX.Y.Z -m "vX.Y.Z"`, then `git push --force origin refs/tags/vX.Y.Z`), delete the GitHub release (`gh release delete vX.Y.Z --yes`) and create it again with `gh release create vX.Y.Z --verify-tag --notes-file <file>`.
+3. Check again that the CI is green on `main` and on the tag, and that the tag points to the same commit as `main`.
+
+Moving a tag leaves anyone who already downloaded it with the old content. Do it only for documentation or very small fixes; for anything that changes behaviour, publish a new patch version instead.
 
 ## Rules
 - **Review every image by eye before publishing.** `audit_publish.py` cannot read pictures (it lists them as "not scanned"). Screenshots must come from the synthetic model, cropped to the report canvas (no window title, no filter pane, no user name).
