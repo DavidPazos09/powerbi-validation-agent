@@ -10,8 +10,8 @@ con una herramienta de validación de métricas: selector de medidas, valor, fó
 
 ![Página de validación de métricas](docs/img/validation-page.png)
 
-<sub>Informe generado a partir del modelo sintético incluido (`examples/synthetic-model/`), abierto en Power BI Desktop. Segunda página: [inspección de registros](docs/img/records-page.png).
-Las capturas son de Power BI Desktop 2.161; el diseño se puede cambiar editando los *tokens* de `templates/validation-report/layout.json`.</sub>
+<sub>Informe generado a partir del modelo sintético incluido (`examples/synthetic-model/`), abierto en Power BI Desktop. Segunda página: [inspección de registros](docs/img/records-page.png). Bajo la tabla de desglose, una franja ámbar avisa de que el valor se repite cuando la fórmula filtra por esos mismos campos.
+Las capturas son de Power BI Desktop 2.161 (plantilla 0.2.1); el diseño se puede cambiar editando los *tokens* de `templates/validation-report/layout.json`.</sub>
 
 ## Contenido
 - [Cómo funciona](#cómo-funciona)
@@ -74,7 +74,7 @@ El permiso se **sondea**: si la definición del modelo se puede leer, hay fórmu
 ## Qué está verificado y qué no
 - **Verificado:** el PBIP generado abre en Power BI Desktop y el selector cambia valor, nombre y fórmula (confirmado por una persona en 3 modelos: uno sintético y dos de producción, con y sin DirectQuery); el TMDL generado lo acepta el parser de Microsoft; consultas DAX de solo lectura sobre los modelos generados.
 - **Límite principal:** la inspección de registros **no reproduce** `CALCULATE`, relaciones inactivas, `TREATAS` ni iteradores; el catálogo lo marca (`partial` / `manual`).
-- **No verificado:** el render automático (no hay capturas), el uso con otros asistentes y el servicio de Power BI.
+- **No verificado:** el render automático (las capturas de `docs/img/` las revisa una persona, no una prueba que pase o falle), el panel «Filtros» en vista de lectura, el estado «hover» del navegador de páginas, el uso con otros asistentes y el servicio de Power BI.
 
 Todo el detalle, con su evidencia, está en [`docs/limitations.md`](docs/limitations.md); cómo se prueba, en [`docs/testing.md`](docs/testing.md).
 
