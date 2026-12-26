@@ -5,6 +5,32 @@ and the project uses [Semantic Versioning](https://semver.org/) (see `docs/relea
 
 ## [Unreleased]
 
+## Since v0.4.0: private development (no public code, no new tag)
+
+The engine is developed privately from here on, so there is no v0.5.0 tag in this repository. This section describes what the tool does in the private
+edition; it is a description, not a release. The code of this repository stays at v0.4.0.
+
+### Added
+- **Per-row share of a metric ("reparto") in the breakdown table.** When a metric's formula sets its own filter on one of the fields the table is grouped by,
+  the table used to repeat the same value in every row and the rows added up to far more than the card. A new column shows each row with the part of the
+  metric that belongs to it, so the rows add up to the value of the card. It is an experimental option.
+- **A check strip under the table that reacts to the report filters.** It states one of four things: the rows add up, the rows do not add up (usually the
+  formula ignores or fixes a report filter), not applicable, or no data with the current filter. With a single row it says that the check proves nothing.
+- **A specific explanation for derived metrics** (a quotient, ratio or percentage of other metrics). Instead of a generic "not applicable", the strip says the
+  metric is calculated from other metrics, names them (up to three) and explains how to validate it: review those metrics one by one and check that the operation
+  between them is correct. It does not say the metric cannot be validated. It is shown only for metrics of that kind.
+- Metrics that cannot be added up (ratios, averages, minimums, maximums, distinct counts) are not split: the column shows each row's own value and the strip says so.
+
+### Verified
+- Automatically: more than 100 automated tests; read-only queries on the generated models, including one real model with DirectQuery (counts only).
+- By a person, in Power BI Desktop: the column and the strip on the synthetic model and on a generated project of a real model with DirectQuery; the text for derived metrics,
+  in the normal case and in the worst case (long metric names, three source metrics).
+
+### Not verified
+- The share column and the strip in the Power BI service, with accounts other than the owner's, and with row-level security.
+- Speed on models with many metrics: the strip can take several seconds to calculate.
+- Breakdowns over fields that have no relationship between them.
+
 ## [0.4.0] - 2026-12-22
 
 Page size, pages hidden in view mode, automatic page capture and a keyboard-order fix. Template 0.3.0.

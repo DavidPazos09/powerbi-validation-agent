@@ -41,6 +41,29 @@ Además:
 - **Se adapta al tamaño de página** (por ejemplo 1280×720 o 1920×1080), manteniendo las proporciones.
 - **Cuida la accesibilidad:** texto alternativo en todos los elementos, contraste de color medido y comprobado con lector de pantalla y alto contraste.
 
+## Reparto de la métrica por fila y comprobación (desarrollo privado)
+
+En una tabla de desglose, una métrica cuya fórmula fija por su cuenta el filtro de uno de los campos (por ejemplo «ventas solo de Bebidas») repetía **el mismo valor en todas las filas**,
+y las filas sumaban mucho más que el valor de la tarjeta. No era un error: es lo que pide la fórmula. Pero confundía a quien la revisaba.
+
+La edición privada añade:
+
+- **Una columna «Valor (reparto)»** que muestra cada fila con la parte de la métrica que le corresponde, de modo que **las filas suman el valor de la tarjeta**.
+- **Una franja de comprobación** que reacciona a los filtros del informe y dice una de cuatro cosas: *las filas suman*, *las filas no suman*
+  (suele indicar que la fórmula ignora o fija un filtro del informe), *no aplica* o *sin datos con este filtro*. Si solo queda una fila, avisa de que la comprobación no demuestra nada.
+- **Un texto propio para las métricas derivadas** (un cociente, ratio o porcentaje de otras métricas): explica que se calculan a partir de otras, nombra cuáles y
+  cómo validarla (revisar esas métricas por separado y comprobar que la operación entre ellas es correcta), en lugar de un genérico «no aplica».
+
+![Reparto por fila y franja de comprobación](assets/reparto-page.png)
+
+*Una métrica que se puede sumar: las filas suman el valor de la tarjeta y la franja lo confirma. Modelo sintético, datos ficticios.*
+
+![Métrica derivada](assets/derived-page.png)
+
+*Una métrica derivada (un cociente de otras dos): la franja explica por qué sus filas no suman el total y qué revisar. Modelo sintético, datos ficticios.*
+
+Las métricas que no se pueden sumar (ratios, promedios, mínimos y máximos) **no se reparten**: la columna muestra el valor propio de cada fila y la franja lo dice.
+
 ## Arquitectura a alto nivel
 
 Un **agente orquestador** coordina cinco etapas especializadas. Cada una recibe el resultado de la anterior y, entre ellas, el trabajo
@@ -68,7 +91,7 @@ Principios de diseño:
 - **Power BI:** proyectos PBIP/PBIR, definiciones TMDL, DAX, parámetros de campo, conexión de solo lectura a áreas de trabajo.
 - **Python** (solo biblioteca estándar) y **PowerShell**, con las herramientas oficiales de Microsoft para crear y automatizar informes.
 - **Agentes de IA:** un orquestador con cinco *skills* y reglas de parada explícitas.
-- **Calidad:** más de 80 pruebas automáticas, una auditoría previa a cada publicación, integración continua, versionado semántico y changelog por versión.
+- **Calidad:** más de 100 pruebas automáticas, una auditoría previa a cada publicación, integración continua, versionado semántico y changelog por versión.
 
 ## Resultados
 
@@ -87,15 +110,15 @@ Principios de diseño:
 | v0.3.2 | Aviso explicativo bajo el desglose, texto alternativo en todos los elementos y comprobación de contraste. |
 | v0.3.3 | La fórmula se ve también en el servicio de Power BI; panel de filtros y estado de los botones verificados. |
 | v0.4.0 | Tamaño de página configurable (1920×1080), páginas ocultas con navegación por botones y orden de teclado corregido. |
-| v0.5.0 | Desarrollo privado. |
+| v0.5.0 | Desarrollo privado (sin código publicado): reparto de la métrica por fila, franja de comprobación con cuatro estados y explicación de las métricas derivadas. En fase experimental. |
 
 ## Verificación funcional
 
 | Comprobado automáticamente | Comprobado por una persona | No verificado |
 |---|---|---|
-| Más de 80 pruebas, estructura del modelo y del informe, consultas de solo lectura sobre los modelos generados, origen intacto, resultados repetibles | Apertura en Power BI Desktop con distintos modelos (sintético y reales, con y sin DirectQuery); el selector cambia valor, nombre y fórmula; la fórmula se ve en el servicio; el panel de filtros queda oculto para el lector; la navegación entre páginas; tamaño 1920×1080; lector de pantalla y alto contraste | Orden de teclado tras su corrección; cuentas de solo lectura, otros tenants y seguridad por filas; uso con otros asistentes de IA; render automático |
+| Más de 100 pruebas, estructura del modelo y del informe, consultas de solo lectura sobre los modelos generados, origen intacto, resultados repetibles | Apertura en Power BI Desktop con distintos modelos (sintético y reales, con y sin DirectQuery); el selector cambia valor, nombre y fórmula; la fórmula se ve en el servicio; el panel de filtros queda oculto para el lector; la navegación entre páginas; tamaño 1920×1080; lector de pantalla y alto contraste; **el reparto por fila y la franja de comprobación, en Power BI Desktop (modelo sintético y un modelo real con DirectQuery)** | Orden de teclado tras su corrección; cuentas de solo lectura, otros tenants y seguridad por filas; uso con otros asistentes de IA; render automático; **el reparto y la franja en el servicio de Power BI** |
 
-**Limitaciones conocidas:** la inspección de registros muestra filas pero **no reproduce los filtros propios de la medida**, por eso el desglose lleva un aviso; la sangría de las fórmulas largas no se conserva en la tabla.
+**Limitaciones conocidas:** la inspección de registros muestra filas pero **no reproduce los filtros propios de la medida**, por eso el desglose lleva un aviso (en la edición privada, la franja de comprobación); la sangría de las fórmulas largas no se conserva en la tabla; las **métricas no sumables no se reparten**; el desglose por campos **sin relación entre sí** y el **rendimiento en modelos con muchas métricas** están por resolver.
 
 ## Lo que aprendí construyéndolo
 
@@ -103,6 +126,7 @@ Principios de diseño:
 - **Lo que funciona en Desktop puede fallar en el servicio**: la fórmula salía en blanco al publicar; se descubrió abriendo el informe publicado y se resolvió con una copia de respaldo claramente rotulada.
 - **Un fallo de apertura solo aparecía con determinadas métricas**: se reprodujo, se corrigió y se protegió con una prueba.
 - **La accesibilidad se comprueba usándola**: el orden del teclado resultó ser el inverso en el servicio.
+- **Un total que no cuadra no siempre es un error**: una columna que repite el mismo valor en todas las filas puede ser exactamente lo que pide la fórmula. La herramienta ahora lo explica en lugar de dejar que el usuario lo descubra.
 
 ## Licencia
 
