@@ -7,6 +7,17 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
+A fix to the checks of the tool. The generated report and the pictures of this portal do not change.
+
+### Fixed
+- **A check of the tool's own tester failed on a correct report.** When the filter-pane option is used on a model that has no parameter columns, there is nothing to filter and the report correctly keeps the pane hidden; the tester demanded it visible and reported a failure. It now expects a visible, folded pane only when there are parameter columns, and a hidden pane when there are none. Only the tester's verdict changes.
+
+### Verified
+- Automatically: the case with no parameter columns, and that the check still fails when the pane is hidden or unfolded while there are parameters; the rest of the automated tests keep passing.
+- Not verified again by a person: the report itself did not change, so nothing was re-checked in Desktop or in the Power BI service for this version.
+
 ## [0.5.0] - 2026-12-27
 
 First version of the private edition. A proof of concept; some functions are experimental and are marked as such.

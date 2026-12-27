@@ -1,6 +1,6 @@
 # Power BI Validation Agent
 
-![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.0%20(prueba%20de%20concepto)-orange)
+![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.1%20(prueba%20de%20concepto)-orange)
 ![licencia](https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey)
 
 Un agente de IA que **genera automáticamente una herramienta de validación de métricas** a partir de un modelo semántico de Power BI,
@@ -15,7 +15,7 @@ para que el cliente pueda ver, a nivel funcional, qué calcula cada métrica y c
 **Este repositorio es el portal público del proyecto: documentación, arquitectura a alto nivel y demostraciones.**
 
 - **El motor es privado.** El código, las instrucciones del agente, las plantillas y las pruebas no se publican; aquí solo se describe qué hace la herramienta y cómo está planteada.
-- **Versión actual: v0.5.0**, prueba de concepto. Es la primera versión que se documenta desde la edición privada. Algunas de sus funciones son experimentales y se indican como tales.
+- **Versión actual: v0.5.1**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado. Algunas de sus funciones son experimentales y se indican como tales.
 - **Lo que se mantiene aquí:** qué hace la herramienta, capturas y demostraciones con datos ficticios y la evolución de las versiones.
 
 ## El problema
@@ -132,6 +132,7 @@ Principios de diseño:
 | v0.3.3 | La fórmula se ve también en el servicio de Power BI; panel de filtros y estado de los botones verificados. |
 | v0.4.0 | Tamaño de página configurable (1920×1080), páginas ocultas con navegación por botones y orden de teclado corregido. |
 | v0.5.0 | Primera versión de la edición privada: página de validación en dos columnas con más espacio para la fórmula, el desglose y la comprobación; reparto de la métrica por fila y franja de comprobación; explicación de las métricas derivadas; y panel de filtros para las métricas que leen una selección. Las tres últimas son experimentales. |
+| v0.5.1 | Corrige una comprobación de la propia herramienta que daba un fallo falso con un modelo sin columnas de parámetro. El informe generado no cambia. |
 
 ## Verificación funcional
 
