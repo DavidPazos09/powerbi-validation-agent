@@ -1,0 +1,15 @@
+Copyright (c) 2026 David Pazos Pazos. All rights reserved.
+
+This repository contains documentation and images (screenshots of a report generated from a synthetic demonstration model) about the
+project "powerbi-validation-agent". You may read it and link to it.
+
+No licence is granted to copy, modify, redistribute or reuse its texts, images or any other content, in whole or in part, without the
+prior written permission of the copyright holder.
+
+The software that the documentation describes (source code, agent instructions, templates and tests) is NOT part of this repository
+and is not covered by it.
+
+Earlier versions of the project (0.1.0 to 0.4.0) were distributed under the MIT License. That licence is not revoked for the copies that
+were obtained under it, and it does not apply to this repository or to anything published after those versions.
+
+"Power BI" and "Microsoft" are trademarks of Microsoft Corporation. This project is not affiliated with or endorsed by Microsoft.
