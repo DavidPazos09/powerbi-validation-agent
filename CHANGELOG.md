@@ -7,6 +7,23 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-29
+
+The check strip says when its own check proves little, and the check no longer splits by the column a metric only adds up. The pictures of this portal do not change.
+
+### Changed
+- **The strip warns when the check proves little.** When the only field of a metric's breakdown is the very column the metric adds up or counts (for example a count of an identifier split by that identifier), the rows add up by construction. The strip still says that the rows add up and now adds that the check was made on a single field, that matching does not fully validate the logic of the metric and that, for a functional validation, the records and the data source of that field should be reviewed. With a single row the existing sentence (the check proves nothing) is shown instead: the two are never shown together. A shorter version is used for metrics that read a selection, and the text says "several fields" when there are two or more.
+- **The check no longer splits by the column a metric only adds up or counts, when the metric has other fields to split by.** The breakdown table is not affected: it still shows every field. On a real DirectQuery model this took the breakdown of the check from a median of 195 rows to 1, and no metric went from "the rows add up" to "do not add up".
+
+### Verified
+- Automatically: more than 300 automated tests, including the new texts and that none of them is longer than the two lines of the strip; defects introduced on purpose make them fail.
+- By the agent, **not by a person**, against the engine of Power BI Desktop and read-only, on a generated project of a real model with DirectQuery: the full text of the strip in 55 metrics is identical to the previous version except in the 25 that get the note, where it is the previous text plus the note; the longest text measured fits within the two lines.
+
+### Not verified
+- How the strip looks in Power BI Desktop or in the service after this change: only the text it returns was checked. The pictures were not retaken because none of the metrics they show gets a new text.
+- A metric whose only field is a column with more than a million distinct values on a DirectQuery table still shows the row-limit error of the source in the strip instead of a state.
+- Other models, other accounts and the service.
+
 ## [0.5.1] - 2026-12-27
 
 A fix to the checks of the tool. The generated report and the pictures of this portal do not change.

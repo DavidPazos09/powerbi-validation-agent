@@ -1,6 +1,6 @@
 # Power BI Validation Agent
 
-![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.1%20(prueba%20de%20concepto)-orange)
+![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.2%20(prueba%20de%20concepto)-orange)
 ![licencia](https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey)
 
 Un agente de IA que **genera automáticamente una herramienta de validación de métricas** a partir de un modelo semántico de Power BI,
@@ -15,7 +15,7 @@ para que el cliente pueda ver, a nivel funcional, qué calcula cada métrica y c
 **Este repositorio es el portal público del proyecto: documentación, arquitectura a alto nivel y demostraciones.**
 
 - **El motor es privado.** El código, las instrucciones del agente, las plantillas y las pruebas no se publican; aquí solo se describe qué hace la herramienta y cómo está planteada.
-- **Versión actual: v0.5.1**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado. Algunas de sus funciones son experimentales y se indican como tales.
+- **Versión actual: v0.5.2**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado; la v0.5.2 hace que la franja avise cuando su propia comprobación demuestra poco. Algunas de sus funciones son experimentales y se indican como tales.
 - **Lo que se mantiene aquí:** qué hace la herramienta, capturas y demostraciones con datos ficticios y la evolución de las versiones.
 
 ## El problema
@@ -59,6 +59,7 @@ La opción experimental añade:
 - **Una columna «Valor (reparto)»** que muestra cada fila con la parte de la métrica que le corresponde, de modo que **las filas suman el valor de la tarjeta**.
 - **Una franja de comprobación** que reacciona a los filtros del informe y dice una de cuatro cosas: *las filas suman*, *las filas no suman*
   (suele indicar que la fórmula ignora o fija un filtro del informe), *no aplica* o *sin datos con este filtro*. Si solo queda una fila, avisa de que la comprobación no demuestra nada.
+- **Un aviso cuando la comprobación demuestra poco.** Si el único campo del desglose es la propia columna que la métrica suma o cuenta (por ejemplo, el recuento de un identificador repartido por ese identificador), las filas suman por construcción. La franja sigue diciendo *las filas suman* y añade que la comprobación se ha hecho sobre un único campo, que la coincidencia no valida por completo la lógica de la métrica y que, para una validación funcional, conviene revisar los registros y el origen de datos de ese campo. Si el desglose tiene una sola fila manda el aviso anterior (no se muestran los dos a la vez). Cuando la métrica tiene otros campos, la comprobación ya no reparte por la columna que solo suma o cuenta; la tabla de desglose sigue mostrando todos los campos.
 - **Un texto propio para las métricas derivadas** (un cociente, ratio o porcentaje de otras métricas): explica que se calculan a partir de otras, nombra cuáles y
   cómo validarla (revisar esas métricas por separado y comprobar que la operación entre ellas es correcta), en lugar de un genérico «no aplica».
 
@@ -133,6 +134,7 @@ Principios de diseño:
 | v0.4.0 | Tamaño de página configurable (1920×1080), páginas ocultas con navegación por botones y orden de teclado corregido. |
 | v0.5.0 | Primera versión de la edición privada: página de validación en dos columnas con más espacio para la fórmula, el desglose y la comprobación; reparto de la métrica por fila y franja de comprobación; explicación de las métricas derivadas; y panel de filtros para las métricas que leen una selección. Las tres últimas son experimentales. |
 | v0.5.1 | Corrige una comprobación de la propia herramienta que daba un fallo falso con un modelo sin columnas de parámetro. El informe generado no cambia. |
+| v0.5.2 | La franja de comprobación avisa cuando su comprobación demuestra poco (el único campo es la columna que la métrica suma o cuenta) y deja de repartir por esa columna cuando hay otros campos. Las capturas no cambian. |
 
 ## Verificación funcional
 
@@ -140,7 +142,7 @@ Principios de diseño:
 |---|---|---|
 | Más de 160 pruebas, estructura del modelo y del informe, consultas de solo lectura sobre los modelos generados, origen intacto, resultados repetibles; las capturas de este portal se rehacen todas juntas y una prueba falla si el diseño cambia sin recapturarlas | **En Power BI Desktop:** apertura con distintos modelos (sintético y reales, con y sin DirectQuery); el selector cambia valor, nombre y fórmula; el reparto y la franja (modelo sintético y un modelo real con DirectQuery); **el diseño de dos columnas de la v0.5.0 con el modelo sintético**. **En el servicio de Power BI, cuenta propietaria y con el diseño anterior al de dos columnas:** la fórmula; el panel de filtros plegado y con estilo, los filtros de selección única y los textos de la franja; el orden de teclado; la navegación entre páginas; lector de pantalla y alto contraste | **El diseño de dos columnas en el servicio de Power BI** y con el modelo de parámetros (las capturas de ese modelo las ha revisado quien las tomó, no una segunda persona); el tamaño 1920×1080 con ese diseño (solo se ha comprobado que las posiciones escalan); otras cuentas, otros tenants y seguridad por filas; un modelo real con DirectQuery en el servicio y su límite de filas; uso con otros asistentes de IA; render automático |
 
-**Limitaciones conocidas:** la inspección de registros muestra filas pero **no reproduce los filtros propios de la medida**, por eso el desglose lleva una franja de comprobación o, sin la opción de reparto, un aviso fijo; el selector, más estrecho, **corta los nombres de métrica de más de unos 27 caracteres** (el título de la fórmula muestra siempre el nombre completo de la elegida); una fórmula larga se ve con barra de desplazamiento y no conserva la sangría en la tabla; las **métricas no sumables no se reparten**; el **rendimiento en modelos con muchas métricas** está por resolver.
+**Limitaciones conocidas:** la inspección de registros muestra filas pero **no reproduce los filtros propios de la medida**, por eso el desglose lleva una franja de comprobación o, sin la opción de reparto, un aviso fijo; el selector, más estrecho, **corta los nombres de métrica de más de unos 27 caracteres** (el título de la fórmula muestra siempre el nombre completo de la elegida); una fórmula larga se ve con barra de desplazamiento y no conserva la sangría en la tabla; las **métricas no sumables no se reparten**; en un modelo con DirectQuery, si el único campo de una métrica es una columna con **más de un millón de valores distintos**, la franja muestra el error de límite de filas del origen en lugar de un estado; el **rendimiento en modelos con muchas métricas** está por resolver.
 
 ## Lo que aprendí construyéndolo
 
