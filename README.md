@@ -1,6 +1,6 @@
 # Power BI Validation Agent
 
-![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.3%20(prueba%20de%20concepto)-orange)
+![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.4%20(prueba%20de%20concepto)-orange)
 ![licencia](https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey)
 
 Un agente de IA que **genera automáticamente una herramienta de validación de métricas** a partir de un modelo semántico de Power BI,
@@ -15,7 +15,7 @@ para que el cliente pueda ver, a nivel funcional, qué calcula cada métrica y c
 **Este repositorio es el portal público del proyecto: documentación, arquitectura a alto nivel y demostraciones.**
 
 - **El motor es privado.** El código, las instrucciones del agente, las plantillas y las pruebas no se publican; aquí solo se describe qué hace la herramienta y cómo está planteada.
-- **Versión actual: v0.5.3**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado; la v0.5.2 hace que la franja avise cuando su propia comprobación demuestra poco; la v0.5.3 añade un paso opcional para que el desglose no falle con columnas de millones de valores en un origen DirectQuery. Algunas de sus funciones son experimentales y se indican como tales.
+- **Versión actual: v0.5.4**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado; la v0.5.2 hace que la franja avise cuando su propia comprobación demuestra poco; la v0.5.3 añade un paso opcional para que el desglose no falle con columnas de millones de valores en un origen DirectQuery; la v0.5.4 recoge todo lo anterior en una versión del motor y no cambia lo que muestra el informe. Algunas de sus funciones son experimentales y se indican como tales.
 - **Lo que se mantiene aquí:** qué hace la herramienta, capturas y demostraciones con datos ficticios y la evolución de las versiones.
 
 ## El problema
@@ -60,7 +60,7 @@ La opción experimental añade:
 - **Una franja de comprobación** que reacciona a los filtros del informe y dice una de cuatro cosas: *las filas suman*, *las filas no suman*
   (suele indicar que la fórmula ignora o fija un filtro del informe), *no aplica* o *sin datos con este filtro*. Si solo queda una fila, avisa de que la comprobación no demuestra nada.
 - **Un aviso cuando la comprobación demuestra poco.** Si el único campo del desglose es la propia columna que la métrica suma o cuenta (por ejemplo, el recuento de un identificador repartido por ese identificador), las filas suman por construcción. La franja sigue diciendo *las filas suman* y añade que la comprobación se ha hecho sobre un único campo, que la coincidencia no valida por completo la lógica de la métrica y que, para una validación funcional, conviene revisar los registros y el origen de datos de ese campo. Si el desglose tiene una sola fila manda el aviso anterior (no se muestran los dos a la vez). Cuando la métrica tiene otros campos, la comprobación ya no reparte por la columna que solo suma o cuenta; la tabla de desglose sigue mostrando todos los campos.
-- **Desgloses que no caben en la consulta (paso opcional, orígenes DirectQuery).** Una columna con un millón de valores distintos o más (por ejemplo, el identificador que cuenta una métrica) supera el límite de filas de una consulta DirectQuery y la tabla de desglose de esa métrica falla. Una herramienta de solo lectura mide cuántos valores distintos tiene cada columna del desglose; al generar de nuevo el informe con ese resultado, esas columnas se quitan del desglose de las métricas afectadas y, si no queda ninguna, la tabla muestra una sola fila con el valor total y la franja lo explica. Sin ese paso el informe sale como siempre. En un modelo real con DirectQuery (182 métricas) afectaba a 17 y, tras el cambio, 15 cargan; las otras 2 son lentas por sí mismas, y quien valida las acota con los filtros del informe. Comprobado por el agente en Power BI Desktop, no por una persona.
+- **Desgloses que no caben en la consulta (paso opcional, orígenes DirectQuery).** Una columna con un millón de valores distintos o más (por ejemplo, el identificador que cuenta una métrica) supera el límite de filas de una consulta DirectQuery y la tabla de desglose de esa métrica falla. Una herramienta de solo lectura mide cuántos valores distintos tiene cada columna del desglose; al generar de nuevo el informe con ese resultado, esas columnas se quitan del desglose de las métricas afectadas y, si no queda ninguna, la tabla muestra una sola fila con el valor total y la franja lo explica. Sin ese paso el informe sale como siempre. En un modelo real con DirectQuery (182 métricas) afectaba a 17 y, tras el cambio, 15 cargan; las otras 2 son lentas por sí mismas, y quien valida las acota con los filtros del informe. Comprobado por el agente en Power BI Desktop; las capturas de la tabla de una sola fila, del texto nuevo y de la nota de la franja las ha revisado una persona y las ha dado por correctas.
 - **Un texto propio para las métricas derivadas** (un cociente, ratio o porcentaje de otras métricas): explica que se calculan a partir de otras, nombra cuáles y
   cómo validarla (revisar esas métricas por separado y comprobar que la operación entre ellas es correcta), en lugar de un genérico «no aplica».
 
@@ -137,6 +137,7 @@ Principios de diseño:
 | v0.5.1 | Corrige una comprobación de la propia herramienta que daba un fallo falso con un modelo sin columnas de parámetro. El informe generado no cambia. |
 | v0.5.2 | La franja de comprobación avisa cuando su comprobación demuestra poco (el único campo es la columna que la métrica suma o cuenta) y deja de repartir por esa columna cuando hay otros campos. Las capturas no cambian. |
 | v0.5.3 | Paso opcional que mide el tamaño de las columnas del desglose y quita las que superan el límite de filas de un origen DirectQuery; la franja explica la métrica que se queda sin campos. Las capturas no cambian. |
+| v0.5.4 | Versión del motor que reúne los cambios anteriores de la franja y del paso opcional de tamaños; no cambia lo que muestra el informe ni el diseño. |
 
 ## Verificación funcional
 

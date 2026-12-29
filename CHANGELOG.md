@@ -7,6 +7,17 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-29
+
+The engine version that gathers the changes of 0.5.2 and 0.5.3 (the note in the strip and the optional step that leaves too-big columns out of the breakdown). **What the report shows and its design do not change**, and the pictures of this portal are not retaken.
+
+### Verified
+- By a person: the maintainer reviewed the pictures of the one-row table, of the new text for a metric left with no column and of the strip note, and judged them correct. The pictures were taken by the agent in Power BI Desktop; it is not recorded that the maintainer opened the project himself.
+
+### Not verified
+- The Power BI service, other models and other data sources.
+- A person opening the generated project in Power BI Desktop with a model with DirectQuery columns of millions of values.
+
 ## [0.5.3] - 2026-12-29
 
 The breakdown no longer fails when a column is too big for a DirectQuery source, as an optional step. The pictures of this portal do not change.
@@ -20,7 +31,7 @@ The breakdown no longer fails when a column is too big for a DirectQuery source,
 - By the agent, **not by a person**, in Power BI Desktop on a generated project of a real model with DirectQuery (182 metrics): 17 metrics had such a column and all 17 breakdown tables failed; with the step 15 load and 2 time out because the metric is slow in itself. In a full run of the 182 strips, 5 changed state (two to the new text, one from an error of a control measure to "choose the filters", two from time-out to "the rows add up" on a cold first pass), no other metric changed state or text length, and the errors went from 6 to 1. The one-row table and the strip text were seen rendered in two lines in pictures taken by the agent.
 
 ### Not verified
-- Whether a person sees the one-row table and the new text as intended; the Power BI service; other models and other data sources.
+- Whether a person sees the one-row table and the new text as intended when opening the project in Power BI Desktop (the pictures were reviewed by the maintainer: see 0.5.4); the Power BI service; other models and other data sources.
 - The threshold is per column: two columns just under the limit can exceed it together. The measured sizes get old if the model changes. Metrics that are slow in themselves stay slow: whoever validates narrows them with the report filters.
 
 ## [0.5.2] - 2026-12-29
