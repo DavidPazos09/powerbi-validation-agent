@@ -7,6 +7,22 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-29
+
+The breakdown no longer fails when a column is too big for a DirectQuery source, as an optional step. The pictures of this portal do not change.
+
+### Added
+- **An optional step that leaves too-big columns out of the breakdown.** A column with a million distinct values or more (typically the identifier a metric counts) exceeds the row limit of a DirectQuery query and the breakdown table of that metric fails with "error capturing the data of this visual". A read-only tool asks Power BI Desktop, with the model open, how many distinct values each column of the breakdowns has (one query per column, with the user's identity; it prints only counts and stops without writing anything if Desktop stops answering). Generating the report again with that result leaves those columns out of the breakdown of the affected metrics only, and also the ones the metric merely adds up when others remain. A metric left with no column shows one row with its total, and the strip says why. Without the step the report is generated as before.
+- **A new strip text for that case**, which quotes the threshold used: the fields of the metric have a million distinct values or more and were left out of the breakdown, the table shows only its total, and to validate it the report should be filtered or the records reviewed.
+
+### Verified
+- Automatically: more than 340 automated tests; defects introduced on purpose make them fail.
+- By the agent, **not by a person**, in Power BI Desktop on a generated project of a real model with DirectQuery (182 metrics): 17 metrics had such a column and all 17 breakdown tables failed; with the step 15 load and 2 time out because the metric is slow in itself. In a full run of the 182 strips, 5 changed state (two to the new text, one from an error of a control measure to "choose the filters", two from time-out to "the rows add up" on a cold first pass), no other metric changed state or text length, and the errors went from 6 to 1. The one-row table and the strip text were seen rendered in two lines in pictures taken by the agent.
+
+### Not verified
+- Whether a person sees the one-row table and the new text as intended; the Power BI service; other models and other data sources.
+- The threshold is per column: two columns just under the limit can exceed it together. The measured sizes get old if the model changes. Metrics that are slow in themselves stay slow: whoever validates narrows them with the report filters.
+
 ## [0.5.2] - 2026-12-29
 
 The check strip says when its own check proves little, and the check no longer splits by the column a metric only adds up. The pictures of this portal do not change.
