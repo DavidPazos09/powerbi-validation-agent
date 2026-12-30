@@ -1,6 +1,6 @@
 # Power BI Validation Agent
 
-![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.4%20(prueba%20de%20concepto)-orange)
+![version](https://img.shields.io/badge/versi%C3%B3n-v0.5.5%20(prueba%20de%20concepto)-orange)
 ![licencia](https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey)
 
 Un agente de IA que **genera automáticamente una herramienta de validación de métricas** a partir de un modelo semántico de Power BI,
@@ -15,7 +15,7 @@ para que el cliente pueda ver, a nivel funcional, qué calcula cada métrica y c
 **Este repositorio es el portal público del proyecto: documentación, arquitectura a alto nivel y demostraciones.**
 
 - **El motor es privado.** El código, las instrucciones del agente, las plantillas y las pruebas no se publican; aquí solo se describe qué hace la herramienta y cómo está planteada.
-- **Versión actual: v0.5.4**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado; la v0.5.2 hace que la franja avise cuando su propia comprobación demuestra poco; la v0.5.3 añade un paso opcional para que el desglose no falle con columnas de millones de valores en un origen DirectQuery; la v0.5.4 recoge todo lo anterior en una versión del motor y no cambia lo que muestra el informe. Algunas de sus funciones son experimentales y se indican como tales.
+- **Versión actual: v0.5.5**, prueba de concepto. La v0.5.0 fue la primera versión que se documentó desde la edición privada; la v0.5.1 corrige una comprobación de la herramienta y no cambia el informe generado; la v0.5.2 hace que la franja avise cuando su propia comprobación demuestra poco; la v0.5.3 añade un paso opcional para que el desglose no falle con columnas de millones de valores en un origen DirectQuery; la v0.5.4 recoge todo lo anterior en una versión del motor y no cambia lo que muestra el informe; la v0.5.5 deja una sola columna de valor en la tabla de desglose. Algunas de sus funciones son experimentales y se indican como tales.
 - **Lo que se mantiene aquí:** qué hace la herramienta, capturas y demostraciones con datos ficticios y la evolución de las versiones.
 
 ## El problema
@@ -56,7 +56,7 @@ y las filas sumaban mucho más que el valor de la tarjeta. No era un error: es l
 
 La opción experimental añade:
 
-- **Una columna «Valor (reparto)»** que muestra cada fila con la parte de la métrica que le corresponde, de modo que **las filas suman el valor de la tarjeta**.
+- **Una sola columna de valor, «Valor por fila»,** que muestra cada fila con la parte de la métrica que le corresponde, de modo que **las filas suman el valor de la tarjeta**. Sustituye a la columna de la propia métrica, que repetía el mismo valor en cada fila cuando la fórmula fija su filtro y a veces no cuadraba. En una métrica que no se puede sumar, o que devuelve texto, la columna muestra el valor propio de cada fila, con el formato de la métrica (entero, porcentaje, texto). Sin la opción, la tabla sale como siempre.
 - **Una franja de comprobación** que reacciona a los filtros del informe y dice una de cuatro cosas: *las filas suman*, *las filas no suman*
   (suele indicar que la fórmula ignora o fija un filtro del informe), *no aplica* o *sin datos con este filtro*. Si solo queda una fila, avisa de que la comprobación no demuestra nada.
 - **Un aviso cuando la comprobación demuestra poco.** Si el único campo del desglose es la propia columna que la métrica suma o cuenta (por ejemplo, el recuento de un identificador repartido por ese identificador), las filas suman por construcción. La franja sigue diciendo *las filas suman* y añade que la comprobación se ha hecho sobre un único campo, que la coincidencia no valida por completo la lógica de la métrica y que, para una validación funcional, conviene revisar los registros y el origen de datos de ese campo. Si el desglose tiene una sola fila manda el aviso anterior (no se muestran los dos a la vez). Cuando la métrica tiene otros campos, la comprobación ya no reparte por la columna que solo suma o cuenta; la tabla de desglose sigue mostrando todos los campos.
@@ -138,6 +138,7 @@ Principios de diseño:
 | v0.5.2 | La franja de comprobación avisa cuando su comprobación demuestra poco (el único campo es la columna que la métrica suma o cuenta) y deja de repartir por esa columna cuando hay otros campos. Las capturas no cambian. |
 | v0.5.3 | Paso opcional que mide el tamaño de las columnas del desglose y quita las que superan el límite de filas de un origen DirectQuery; la franja explica la métrica que se queda sin campos. Las capturas no cambian. |
 | v0.5.4 | Versión del motor que reúne los cambios anteriores de la franja y del paso opcional de tamaños; no cambia lo que muestra el informe ni el diseño. |
+| v0.5.5 | La tabla de desglose con la opción de reparto deja una sola columna de valor, «Valor por fila», que conserva el texto y el formato de cada métrica. Las cuatro capturas se han rehecho y las ha revisado una persona. |
 
 ## Verificación funcional
 

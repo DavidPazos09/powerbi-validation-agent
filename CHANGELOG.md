@@ -7,6 +7,23 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-30
+
+With the experimental share option the breakdown table has a single value column. The four pictures of this portal were retaken together.
+
+### Changed
+- **One value column, "Valor por fila", instead of two.** The table used to show the metric's own column and, next to it, the column with the share of each row. The metric's own column repeated the same value on every row where the formula sets its own filter, and on a real model with a DirectQuery source the share column added up to the card's total in 74 of 76 additive metrics against 49 for the metric's column. Now there is only the share column, under a neutral header: for a metric that cannot be added up, or that returns text, it shows the metric's own value per row. Without the option the table is as before.
+- **It keeps the text and the format of each metric.** Checking the change showed two things the plan had missed: the share column was blank for a metric that returns text, and it had a single fixed number format while most metrics use their own (whole numbers, percentages). Both were fixed before the change was applied: the column returns each metric's value as it is and takes the metric's own format. For that, the generated model is set to a higher compatibility level (the source model is never touched).
+
+### Verified
+- Automatically: more than 350 automated tests, including the new texts and formats; defects introduced on purpose make them fail.
+- By a person: the maintainer looked at the four retaken pictures of this portal (synthetic models, fictitious data) and judged them correct. The pictures were taken by the agent in Power BI Desktop; it is not recorded that the maintainer opened a generated project himself.
+- By the agent, **not by a person**, in Power BI Desktop: on the synthetic model a whole number without decimals, a percentage with its sign and a text metric; on a generated project of a real model with a DirectQuery source, text metrics show their text and whole numbers keep their format.
+
+### Not verified
+- A person opening a generated project in Power BI Desktop with this change.
+- The Power BI service (nor what it does with a model whose compatibility level was raised), a percentage metric in the real model's table, and other models.
+
 ## [0.5.4] - 2026-12-29
 
 The engine version that gathers the changes of 0.5.2 and 0.5.3 (the note in the strip and the optional step that leaves too-big columns out of the breakdown). **What the report shows and its design do not change**, and the pictures of this portal are not retaken.
