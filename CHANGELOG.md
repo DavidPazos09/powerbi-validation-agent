@@ -7,6 +7,27 @@ Release pages and code of the versions below are not part of this repository.
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-31
+
+A metric that counts records against a window of dates and hours keeps one row per record in the breakdown, and the filters of the filter pane take several values. The picture of the validation page of this portal was retaken; the other three did not change.
+
+### Changed
+- **The breakdown of a metric whose formula clears the filters of its own rows keeps one row per record (experimental option).** Such a formula (a filter over a whole table that ignores the row it is evaluated in) made every row of the breakdown show the card's total: on a real model with a DirectQuery source, 187,404 rows with the same value. The generator now decides, per metric, how to break it down: it uses the selection from a table that has no relationship with the data; or it rewrites only the hidden copy that spreads the value over the rows so that each row keeps its record; or, when the formula clears the filters in a way that has not been studied yet, it leaves the breakdown as it was and warns. **The value of the card and the formula shown do not change**; a strategy can be forced for one metric in the configuration. The records listed are the ones that intersect the chosen window, including those that started before it or end after it, with one value per record.
+- **The filters of the filter pane take several values**, so several days or hours can be chosen in the same filter (they were single-select). Nothing is preselected.
+- **The title of the breakdown table names the chosen filters** (for example "Filtros elegidos: 14/01/2026 · 14"; "varios" when a filter has several values; nothing when there are no filters). Dates use a fixed pattern, not the culture of the model.
+- **Two fixes for metrics that read a window:** a column the formula only uses to drop the empty values is no longer a field of the breakdown (every row showed the card's total), and a column read with `MIN` / `MAX` whose result is compared with a column of another table is asked for in the filter pane instead of being a breakdown field.
+
+### Verified
+- Automatically: more than 450 automated tests; defects introduced on purpose make them fail.
+- By the agent, **not by a person**, in Power BI Desktop, read-only, on one real model with a DirectQuery source: the card does not change and the breakdown of one day and one hour lists 55 records (one value each, 54 people), as an independent count does; the strip says the rows do not add up, which is the expected message when one person has several records.
+- By a person: the maintainer looked at the retaken picture of the validation page (synthetic model, fictitious data) and judged it correct. The picture was taken by the agent in Power BI Desktop; it is not recorded that the maintainer opened a generated project himself.
+
+### Not verified
+- A person opening a generated project and using the multi-select filters, in Power BI Desktop and in the Power BI service.
+- Formulas that clear the filters of a column (not of a whole table) or use `ALLSELECTED`: they are detected but not rewritten, and their breakdown stays as before, with a warning; no case has been measured.
+- The list by record of a metric over a DirectQuery table of millions of rows: it does not come out when the value of each row is calculated by the measure itself. With one day and no hour the table took 137 s to load in the real model: it may time out in the report.
+- Other models and other data sources.
+
 ## [0.5.5] - 2026-12-30
 
 With the experimental share option the breakdown table has a single value column. The four pictures of this portal were retaken together.
